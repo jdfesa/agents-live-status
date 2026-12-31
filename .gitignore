@@ -3,3 +3,16 @@
 Thumbs.db
 .vscode/
 .claude-plugin/types/
+
+# Written by Claude Code for the editor
+/tsconfig.json
+
+# Private: what is only for one person or one computer
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+.env
+.env.*
+!.env.example
+*.pem
+*.key
