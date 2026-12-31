@@ -5,7 +5,7 @@ trap 'rm -rf "$dir"' EXIT
 cd "$dir" || exit 1
 export CODEX_HOME=$dir/codex
 mkdir -p codex/sessions/2026/01/01 other
-git init -q game && git -C game -c user.name=x -c user.email=x@x commit -q --allow-empty -m x && git -C game worktree add -q ../tree 2>/dev/null
+git init -q game && git -C game -c user.name=x -c user.email=x@x commit -q --allow-empty -m x && git -C game worktree add -q -b other '../fix & me'
 
 at='{"timestamp":"2026-01-01T00:00:00.000Z","ordinal":0,"type":'
 id() { printf '00000000-0000-0000-0000-00000000000%s' "$1"; }
@@ -13,7 +13,8 @@ record() { echo "codex/sessions/2026/01/01/rollout-2026-01-01T00-00-00-$(id "$1"
 started() { echo "$at\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"t\"}}"; }
 begin() { { echo "$at\"session_meta\",\"payload\":{\"id\":\"x\",\"cwd\":\"$2\"}}"; started; } >"$(record "$1")"; }
 begin 1 "$dir/game/src"
-begin 2 "$dir/tree"
+mkdir "$dir/fix & me/src"
+begin 2 "$dir/fix & me/src"
 begin 3 "$dir/other"
 begin 4 "$dir/game"
 begin 5 "$dir/game"
@@ -35,9 +36,10 @@ check() { if [[ $2 == "$3" ]]; then echo "(pass) $1"; else echo "(fail) $1: got 
 of() { grep -c "^$1	$(id "$2")" <<<"$out"; }
 check 'a session in the folder is told, a line only once it is whole' "$(of CODEX 1)" 3
 check 'so is one in another worktree of the repository' "$(of CODEX 2)" 1
+check 'the worktree is named where it is not the own one' "$(grep '^CODEX' <<<"$out" | cut -f3 | sort -u | paste -sd,)" ',fix & me'
 check 'one of another project is not' "$(of CODEX 3)" 0
 check 'of one that was over before, only what is new' "$(of CODEX 4)" 1
 check 'the end is told of those that are gone, and of no other' "$(of ENDE 1)$(of ENDE 2)$(of ENDE 5)" 110
 check 'what a command printed is left out' "$(grep -c '"aggregated_output":"","exit_code":0' <<<"$out")" 1
-check 'each record is JSON' "$(grep '^CODEX' <<<"$out" | cut -f3 | python3 -c 'import json,sys; print(sum(1 for l in sys.stdin if json.loads(l)))')" 6
+check 'each record is JSON' "$(grep '^CODEX' <<<"$out" | cut -f4 | python3 -c 'import json,sys; print(sum(1 for l in sys.stdin if json.loads(l)))')" 6
 exit $fails

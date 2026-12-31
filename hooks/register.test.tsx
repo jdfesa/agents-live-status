@@ -922,7 +922,7 @@ for (const term of ['xterm-kitty', 'xterm-256color'])
     let started = ''
     on('process.spawn', async function* (_: unknown, e: any) {
       if (JSON.stringify(e).includes('codex-linux.sh')) {
-        const said = (payload: object) => `CODEX\ts1\t${JSON.stringify({ timestamp: new Date().toISOString(), type: 'event_msg', payload })}\n`
+        const said = (payload: object) => `CODEX\ts1\tlogin-form\t${JSON.stringify({ timestamp: new Date().toISOString(), type: 'event_msg', payload })}\n`
         yield { stream: 'stdout', text: said({ type: 'task_started' }) + said({ type: 'item_completed', item: { type: 'UserMessage', content: [{ text: 'Fix the form' }] } }) }
         return { value: { code: 0, signal: null } }
       }
@@ -941,6 +941,7 @@ for (const term of ['xterm-kitty', 'xterm-256color'])
       expect(await drawn()).not.toContain('"Image"')
       expect(await drawn()).toContain('"Codex"," · ","1 aktiv"')
       expect(await drawn()).toContain('Fix the form')
+      expect(await drawn()).toContain('worktree login-form')
       expect(made.length).toBe(0)
       await ui.unmount()
       return
@@ -1057,4 +1058,16 @@ test('a still drawing is dark, and shows of a running clock its first second', (
   expect(s).toContain('.t{fill:#000}.t{fill:#fff}.s{fill:#eee}.x{y:1}')
   expect(s).not.toContain('@media')
   expect(s).toContain('.k0{opacity:1}')
+})
+
+test('of an agent in a worktree of its own the panel names it, of one in the project it does not', async ($, on) => {
+  const clock = { at: 1000 }
+  withAgents(on, clock)
+  on('session.cwd', () => ({ value: '/game' }))
+  on('agent.list', () => ({ value: [{ id: 'a1', cwd: '/game' }, { id: 'a2', cwd: '/game/.claude/worktrees/login-form' }] }) as any)
+  await $.session.start({ cwd: '/game', surface: 'desktop', isInteractive: true })
+  await spawn($, 'Preise recherchieren', 'Explore')
+  for (const surface of ['desktop', 'terminal']) expect(await shown($, surface)).not.toContain('worktree')
+  await spawn($, 'Formular bauen', 'general-purpose')
+  for (const surface of ['desktop', 'terminal']) expect(await shown($, surface)).toContain('Formular bauen · worktree login-form')
 })

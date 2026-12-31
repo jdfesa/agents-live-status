@@ -193,7 +193,7 @@ export const agentRows = (s: Status, running: Call[], agents: Agent[], typical: 
       role: a.role ?? 'allround',
       mood: isAsked(s, a.id) && isRunning ? 'fragt' : isRunning ? (a.by ? 'arbeitet' : moodAt(running.find(c => c.agentId === a.id), now)) : a.state === 'fertig' ? 'fertig' : 'fehler',
       name: nameOfAgent(a),
-      note: a.by ? a.model : a.description,
+      note: [!a.by && a.description, a.worktree && `worktree ${a.worktree}`].filter(Boolean).join(' · ') || a.model,
       doing: isAsked(s, a.id) && isRunning
         ? tr('Needs your approval', 'Braucht deine Freigabe')
         : isRunning

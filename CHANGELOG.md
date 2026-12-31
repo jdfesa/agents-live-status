@@ -3,6 +3,7 @@
 ## 1.13.0 (2026-12-31)
 
 - **New (Linux):** Codex sessions at work in the project, or in another worktree of its repository, have a card of their own with the Codex logo: their task, what they do and the time left. The panel only reads the records Codex keeps in `~/.codex`.
+- **New:** an agent that works in a git worktree of its own shows which one, Claude's agents as well as Codex sessions.
 
 ## 1.12.0 (2026-12-30)
 

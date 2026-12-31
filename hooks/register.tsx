@@ -480,8 +480,11 @@ export const register: Register = (on, options) => {
     const started = await next(isAsked ? { ...e, prompt: `${e.prompt}${brief()}` } : e)
     if (started.deny !== undefined) return started
     const at = await $.clock.now()
+    const cwd = (await $.agent.list().catch(() => [])).find(a => a.id === started.agentId)?.cwd
+    const isApart = cwd !== undefined && cwd !== (await $.session.cwd())
     const agent: Agent = {
       id: started.agentId ?? e.tool_use_id,
+      ...(isApart && { worktree: short(cwd.split(/[\\/]/).at(-1), 60) }),
       description: short(e.description || e.subagentType, 90),
       model: started.model,
       startedAt: at,
@@ -689,7 +692,7 @@ export const register: Register = (on, options) => {
         const { isMain, canView, agent, own, model } = about(id)
         const lines: Line[] = [
           { text: (isMain ? s.prompt : agent?.task) || tr('No task text known.', 'Kein Auftragstext bekannt.'), most: 8 },
-          { text: `${modelName(model)} · ${isMain ? s.calls : own.length} ${tr('calls', 'Aufrufe')}`, look: 'dim' },
+          { text: [modelName(model), `${isMain ? s.calls : own.length} ${tr('calls', 'Aufrufe')}`, agent?.worktree && `worktree ${agent.worktree}`].filter(Boolean).join(' · '), look: 'dim' },
           ...(agent?.report ? [{ text: `${tr('Result', 'Ergebnis')}: ${agent.report}`, most: 8 }] : []),
           ...own.slice(-3).reverse().map(
             (c): Line => ({

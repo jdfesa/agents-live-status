@@ -1,5 +1,5 @@
 # Follows what Codex does in this project, from the records it keeps of its sessions, and hands on what the panel shows:
-#   CODEX <tab> session <tab> one record as JSON
+#   CODEX <tab> session <tab> its worktree, where that is not the project's own <tab> one record as JSON
 #   ENDE <tab> session          once the program behind it is gone, whether it said so or not
 # A session belongs to the project where its folder is within it, or is another worktree of the same repository.
 # Only reads. Runs until the panel ends it, or until the program that started it is gone.
@@ -17,6 +17,8 @@ renice -n 10 $$ >/dev/null 2>&1
 
 repo_of() { git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null; }
 own=$(repo_of "$root")
+top_of() { git -C "$1" rev-parse --show-toplevel 2>/dev/null; }
+top=$(top_of "$root")
 
 is_here() {
   [[ $1/ == "$root"/* ]] && return 0
@@ -30,7 +32,7 @@ is_alive() { [[ -n $(find /proc/[0-9]*/fd -lname "*$1.jsonl" -print -quit 2>/dev
 wanted='^.{0,90}"type":"(turn_context"|event_msg","payload":\{"type":"(task_started|task_complete|turn_aborted|item_completed)")'
 lean='s/"(aggregated_output|unified_diff|content|stdout|stderr)":"([^"\\]|\\.)*"/"\1":""/g'
 
-declare -A upto here alive
+declare -A upto here alive tree
 for (( round = 1; ; round++ )); do
   while IFS= read -r file; do
     id=${file%.jsonl}
@@ -41,6 +43,9 @@ for (( round = 1; ; round++ )); do
       # Not written out yet: the next round takes it.
       [[ -n $cwd ]] || continue
       if is_here "$cwd"; then here[$id]=yes; else here[$id]=no; continue; fi
+      at=$(top_of "$cwd")
+      # Goes into a line, and there into a replacement of sed's.
+      [[ $at == "$top" ]] || tree[$id]=$(basename -- "$at" | tr -d '\t\n' | sed 's/[\\/&]/\\&/g')
       # Over before the panel began to look: only what comes from now on counts.
       if (( round == 1 )) && ! is_alive "$id"; then upto[$id]=$(stat -c %s "$file"); continue; fi
     fi
@@ -48,7 +53,7 @@ for (( round = 1; ; round++ )); do
     size=$(stat -c %s "$file") || continue
     # Whole lines only.
     if (( size > from )) && [[ $(tail -c "+$size" "$file" | head -c 1 | wc -l) == 1 ]]; then
-      tail -c "+$((from + 1))" "$file" | head -c "$((size - from))" | grep -E "$wanted" | sed -E "$lean; s/^/CODEX\t$id\t/"
+      tail -c "+$((from + 1))" "$file" | head -c "$((size - from))" | grep -E "$wanted" | sed -E "$lean; s/^/CODEX\t$id\t${tree[$id]}\t/"
       upto[$id]=$size
       alive[$id]=yes
     elif [[ ${alive[$id]} == yes ]] && ! is_alive "$id"; then

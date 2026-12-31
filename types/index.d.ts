@@ -53,6 +53,8 @@ export type Agent = {
   type?: string
   // The program it belongs to, where that is not Claude.
   by?: ProgramId
+  // The name of the git worktree it works in, where that is not the session's own.
+  worktree?: string
   role?: Role
   // Its number among those of the same trade in this task, from 1.
   nr?: number

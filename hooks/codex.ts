@@ -38,7 +38,7 @@ const callIn = (item: any): { tool: string; detail: string } | null => {
 
 /** What is known once one more line of the child is heard. */
 export const heard = (known: Others, said: string, now: number): Others => {
-  const [mark, session, json] = said.split('\t')
+  const [mark, session, worktree, json] = said.split('\t')
   if (!session || (mark !== 'CODEX' && mark !== 'ENDE')) return known
   const id = `codex-${session}`
   const old = known.agents.find(a => a.id === id)
@@ -55,7 +55,7 @@ export const heard = (known: Others, said: string, now: number): Others => {
   const at = Date.parse(record?.timestamp) || now
   if (payload?.type === 'task_started') {
     const { endedAt: _ended, doing: _doing, report: _report, ...before }: Partial<Agent> = old ?? {}
-    const agent: Agent = { description: '', model: '', ...before, id, by: 'codex', type: 'codex', startedAt: at, state: 'läuft', last: '' }
+    const agent: Agent = { description: '', model: '', ...before, ...(worktree && { worktree }), id, by: 'codex', type: 'codex', startedAt: at, state: 'läuft', last: '' }
     return {
       agents: [...known.agents.filter(a => a.id !== id), agent].slice(-20),
       calls: known.calls.filter(c => c.agentId !== id),
