@@ -2,29 +2,44 @@
 
 A side panel for Claude Code that shows who is working, on what, and how long it will take. In English and German. [Deutsche Anleitung](README.de.md)
 
-![The panel with one agent and with a whole team at work](images/live-status.png)
+![The panel with Claude alone, and with Claude and Codex at work together](images/live-status.png)
 
 *Example data. A community plugin, not made by Anthropic.*
+
+This is a fork of [Claude Live Status](https://github.com/kromminga15-prog/Claude-Live-Status) by Cyberbot, made for the Linux terminal. It adds:
+
+- the same cards in **kitty and Ghostty**, where the original shows text on Linux,
+- the agents of **other companies** beside Claude's, each program with its own card, color and logo,
+- the **git worktree** each agent works in, when it has one of its own.
 
 ## Install
 
 In Claude Code:
 
 ```
-/plugin install live-status --marketplace kromminga15-prog/Claude-Live-Status
+/plugin install live-status --marketplace jdfesa/agents-live-status
+```
+
+On Linux, first install what the cards, the pictures and the tone need. On Debian and Ubuntu:
+
+```
+sudo apt install libgdk-pixbuf2.0-bin librsvg2-common imagemagick pulseaudio-utils
 ```
 
 In a terminal:
 
 ```
-claude plugin install live-status --marketplace kromminga15-prog/Claude-Live-Status
+claude plugin install live-status --marketplace jdfesa/agents-live-status
 ```
 
-In the desktop app: **+** next to the prompt box → **Plugins** → **Add marketplace** → `kromminga15-prog/Claude-Live-Status` → **Add plugin**.
+In the desktop app: **+** next to the prompt box → **Plugins** → **Add marketplace** → `jdfesa/agents-live-status` → **Add plugin**.
+
+If you have the original installed, remove it first, since both go by the same name: `claude plugin marketplace remove claude-live-status`.
 
 ## What's new in 1.13.0
 
 - On Linux, Codex sessions at work in the project have a card of their own.
+- An agent that works in a git worktree of its own shows which one.
 - On Linux, kitty and Ghostty show the panel with the cards of the desktop app, the project's pictures among them, and the tone is heard.
 - In a narrow terminal the first `/live-status` shows the panel; it used to say "hidden".
 
@@ -43,12 +58,14 @@ claude plugin update live-status@claude-live-status
 
 - **Usage limits:** 5 hours and week, when they reset, and whether they last at your pace.
 - **Agents:** an animated figure for each trade, what it is doing, for how long, and an estimate of the time left.
+- **Other programs' agents:** a card for each program with sessions in this project. Today that is Codex, on Linux.
+- **Worktrees:** an agent in a git worktree of its own shows which one.
 - **Steps** of the current task: done, running and still to come.
 - **Suggestions** the agents had along the way. Pick some and they go into your prompt box; you send them yourself.
 - **The newest picture** of your project. Leaf through the last twelve, or click one to open it in full size.
 - **Road map** of the whole project, with the hours still ahead. When a phase waits for your approval, a card with a button shows up.
 
-A short tone sounds when Claude is done or needs you. The bell beside "Agents" turns it off.
+A short tone sounds when Claude is done or needs you. The bell at the top of Claude's card turns it off.
 
 ## Arrange it your way
 
@@ -85,9 +102,9 @@ Put a file `docs/roadmap.json` into your project. The panel follows it as it cha
 
 ## Good to know
 
-- It runs in the **desktop app on Windows and on a Mac**, with full support for both. Elsewhere the panel may look different; terminals and other surfaces show the same content as text, without the arrows for the order.
 - **On Linux** it is made for the terminal. In kitty and Ghostty you see the cards of the desktop app, except that the figures stand still, the clocks go on every five seconds and Clawd above the prompt box is missing; any other terminal shows the text. The cards need `gdk-pixbuf-thumbnailer` with SVG support (on Debian and Ubuntu the packages `libgdk-pixbuf2.0-bin` and `librsvg2-common`), the project's pictures ImageMagick, and the tone `paplay`, `pw-play` or `aplay`. The panel opens by itself from 144 columns, and from 110 with your first message; `/live-status` opens it at any width.
 - **Codex on Linux:** a card of its own shows the Codex sessions that work in the project's folder or in another worktree of its repository, however they were started. For that it reads the records Codex keeps in `~/.codex/sessions` (or `CODEX_HOME`); it asks nothing of Codex and costs no tokens. What Codex does appears once each step is over.
+- In the **desktop app on Windows and on a Mac** it works as the original does. Terminals there and other surfaces show the same content as text, without the arrows for the order.
 - **Project pictures** are found in every folder but your home folder and whole drives. A small script that runs along (PowerShell on Windows, zsh on a Mac, bash on Linux) looks for them in your project folder. The pictures stay on your computer.
 - **Agents are asked to report.** The plugin adds a short note to each subagent's task, asking for a progress line and optional suggestions. That is where the percentages come from, and it costs a few extra tokens for each agent.
 - The time left is an estimate.

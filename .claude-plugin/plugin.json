@@ -4,6 +4,6 @@
   "description": "A live side panel for Claude Code: usage limits, agents at work, steps, project pictures and a road map, in English and German. With Clawd above the prompt. For Windows, Mac and Linux terminals.",
   "author": { "name": "Cyberbot" },
   "license": "MIT",
-  "repository": "https://github.com/kromminga15-prog/Claude-Live-Status",
+  "repository": "https://github.com/jdfesa/agents-live-status",
   "types": "./types/index.d.ts"
 }
