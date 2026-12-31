@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.1 (2026-12-31)
+
+- **Better:** new tones, two soft wooden notes in tune, in place of the bell that clanked. They were made for this plugin.
+
 ## 1.14.0 (2026-12-31)
 
 - **Changed:** the plugin is called Agents Live Status, and its marketplace `agents-live-status`. The plugin itself is still `live-status`, and so is its command. If you had this fork before, run `claude plugin marketplace remove claude-live-status` and install it again.
