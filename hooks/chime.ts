@@ -1,7 +1,6 @@
 // A short bell when Claude is done, and a double one when it needs the person. Off or on for every session, kept in the store.
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
-
 import { CLAY, HEAD_H, PAD, slab, svg } from './draw'
 import { osName } from './system'
 

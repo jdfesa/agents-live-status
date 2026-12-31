@@ -1,7 +1,6 @@
 // The desktop app's cards in a Linux terminal that can show pictures, such as kitty. The same drawings are laid out in the
 // app's own pixels, cut where the terminal's rows and the buttons ask for it, and each cut is made a PNG.
 import type { ElementTable, EngineInterface, RenderChildren, RenderElement } from 'claude-code'
-
 import { GAP, ROW } from './layout'
 import { osName } from './system'
 
@@ -87,7 +86,7 @@ export function drawsPictures($: EngineInterface): Promise<boolean> {
   return canDraw
 }
 
-type Table = Pick<ElementTable<'desktop'>, 'Svg' | 'Box' | 'Button'>
+export type Table = Pick<ElementTable<'desktop'>, 'Svg' | 'Box' | 'Button'>
 export type Canvas = Table & { width: number; paint: (tree: RenderChildren) => Promise<RenderElement | null> }
 
 /** The app's elements for a pane this many columns wide, and what makes the terminal's of the finished drawing. */

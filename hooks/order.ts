@@ -1,7 +1,6 @@
 // In which order the cards stand. Two arrows on each card move it up or down; the order is kept for every session.
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
-
 import type { CardId } from '../types'
 import { svg } from './draw'
 

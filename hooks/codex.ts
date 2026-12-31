@@ -2,9 +2,8 @@
 // follows the records Codex keeps; nothing is asked of Codex, and nothing leaves the computer.
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
-
 import type { Agent, Call, Others } from '../types'
-import { reportIn } from './agents'
+import { reportIn } from './agents/progress'
 import { learn } from './durations'
 import { osName, stopStream } from './system'
 

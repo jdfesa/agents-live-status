@@ -9,8 +9,33 @@
 | Good | Bad |
 |------|-----|
 | `photo-linux.sh` | `photoLinux.sh`, `photo_linux.sh` |
-| `register.test.tsx` | `Register.test.tsx` |
+| `panel.test.tsx` | `Panel.test.tsx` |
 | `sounds/` | `sonidos/`, `Sounds/` |
+
+## Code
+
+- One file, one job. Say that job in the comment at the top of the file. A file that needs an "and" there is two files.
+- Aim for less than 200 lines a file. Split before you add to one that is longer. `hooks/clawd/` is the exception: it comes from another project, and is kept as it is there.
+- Keep what is worked out (pure functions from values to values or drawings) apart from what talks to Claude Code (functions that take `$`).
+- Put a test beside what it tests: `hooks/plan.ts` and `hooks/plan.test.tsx`. What tests share is in `hooks/test-kit.ts`.
+- Run `claude plugin test .`, `bash hooks/photo-linux.test.sh`, `bash hooks/codex-linux.test.sh` and `claude plugin validate .` before each commit.
+
+Where things are, in `hooks/`:
+
+| Path | Job |
+|------|-----|
+| `register.tsx` | names the parts, and nothing else |
+| `state.ts` | what the session does right now: turn, calls, steps, agents, limits |
+| `events/` | hears Claude Code, and changes that state |
+| `agents/` | what an agent is, how far it is, and its figure |
+| `panel/` | draws: `view.ts` gathers once, then `cards.tsx` or `text.tsx` |
+| `codex.ts`, `codex-linux.sh`, `programs.ts` | the agents of other programs |
+| `draw.ts` | the drawing helpers every card uses |
+
+Two rules of the engine, or the plugin does not load:
+
+- `$` may only be handed to a function declared with `function`, not to an arrow function.
+- `read` and `update` take an atom declared in the same file. So the file that owns a value exports functions for it, such as `callsNow($)` and `changeCalls($, …)`.
 
 ## Branches
 

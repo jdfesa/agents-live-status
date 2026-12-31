@@ -2,7 +2,6 @@
 // them every few seconds (on a Mac photo.sh, on Linux photo-linux.sh) and hands them over made small; their bytes stay here, and the state holds only what they are.
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
-
 import type { Photo } from '../types'
 import { PAD, cardHead, slab, svg, text } from './draw'
 import { tr } from './lang'
