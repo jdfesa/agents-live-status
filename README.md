@@ -118,7 +118,3 @@ Put a file `docs/roadmap.json` into your project. The panel follows it as it cha
 If you already have busy-clawd installed, turn it off, or Clawd will be there twice.
 
 The file tree that came with it up to version 1.8.0 is gone. If you want it, install [filetree](https://github.com/data-goblin/claude-code-filetree) by Kurt Buhler.
-
-## Licence
-
-MIT, see [LICENSE](LICENSE). Clawd and a few helper functions from filetree (`hooks/system.ts`) are under the MIT licence too, see [licenses](licenses). The logos of other programs come from [lobe-icons](https://github.com/lobehub/lobe-icons) (MIT); they belong to their owners and only say which program is meant. The tones are cut from "100 CC0 SFX" by rubberduck (OpenGameArt, CC0).
