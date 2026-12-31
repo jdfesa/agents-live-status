@@ -22,10 +22,10 @@ claude plugin install live-status --marketplace kromminga15-prog/Claude-Live-Sta
 
 In the desktop app: **+** next to the prompt box → **Plugins** → **Add marketplace** → `kromminga15-prog/Claude-Live-Status` → **Add plugin**.
 
-## What's new in 1.11.1
+## What's new in 1.12.0
 
-- On Windows and on a Mac the picture card shows in every project, also without git or Unreal.
-- On Windows the search for pictures now goes easy on the processor in very large folders too.
+- On Linux the terminal shows the project's pictures, and the tone is heard.
+- In a narrow terminal the first `/live-status` shows the panel; it used to say "hidden".
 
 All changes: [CHANGELOG](CHANGELOG.md).
 
@@ -83,7 +83,8 @@ Put a file `docs/roadmap.json` into your project. The panel follows it as it cha
 ## Good to know
 
 - It runs in the **desktop app on Windows and on a Mac**, with full support for both. Elsewhere the panel may look different; terminals and other surfaces show the same content as text, without the arrows for the order.
-- **Project pictures** are found on Windows and on a Mac in every folder but your home folder and whole drives. A small script that runs along (PowerShell on Windows, zsh on a Mac) looks for them in your project folder. The pictures stay on your computer.
+- **On Linux** it is made for the terminal. Pictures need ImageMagick and a terminal that can draw them, such as kitty or Ghostty; the tone needs `paplay`, `pw-play` or `aplay`. The panel opens by itself from 144 columns, and from 110 once you have opened it with `/live-status`.
+- **Project pictures** are found in every folder but your home folder and whole drives. A small script that runs along (PowerShell on Windows, zsh on a Mac, bash on Linux) looks for them in your project folder. The pictures stay on your computer.
 - **Agents are asked to report.** The plugin adds a short note to each subagent's task, asking for a progress line and optional suggestions. That is where the percentages come from, and it costs a few extra tokens for each agent.
 - The time left is an estimate.
 

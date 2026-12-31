@@ -1,5 +1,5 @@
 // The newest pictures of the project, the very newest always in the panel. A small child process (photo.ps1) looks for
-// them every few seconds (on a Mac photo.sh) and hands them over made small; their bytes stay here, and the state holds only what they are.
+// them every few seconds (on a Mac photo.sh, on Linux photo-linux.sh) and hands them over made small; their bytes stay here, and the state holds only what they are.
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
@@ -30,6 +30,13 @@ export const photoIn = (line: string): (Photo & { data: string }) | null => {
 
 /** How high a picture is at this width; one taller than 16:10 is cut, a click shows all of it. */
 export const heightOf = (p: Photo, W: number): number => Math.round(Math.min(W * 0.625, (W * p.height) / p.width))
+
+/** The same in a terminal's cells, `ratio` times as high as wide, and no higher than `rows`. A terminal stretches a picture to its box, so a tall one is narrower. */
+export const cellsOf = (p: Photo, columns: number, rows: number, ratio: number): { columns: number; rows: number } => {
+  const high = Math.min(columns * 0.625, (columns * p.height) / p.width, rows * ratio)
+  const whole = (n: number): number => Math.max(1, Math.min(255, Math.round(n)))
+  return { columns: whole((high * p.width) / p.height), rows: whole(high / ratio) }
+}
 
 export type Shown = Photo & { data: string; index: number; count: number }
 
@@ -87,7 +94,7 @@ export async function openPhoto($: EngineInterface, path: string): Promise<void>
 
 // Every folder counts, but for the home folder, those around it and a drive as a whole: there the search would go through
 // everything.
-async function isSearchable($: EngineInterface, root: string, os: 'darwin' | 'win32'): Promise<boolean> {
+async function isSearchable($: EngineInterface, root: string, os: 'linux' | 'darwin' | 'win32'): Promise<boolean> {
   // Windows takes either slash and does not tell capitals apart.
   const bare = (p: string): string => (os === 'win32' ? p.replace(/\\/g, '/').toLowerCase() : p).replace(/\/+$/, '')
   const home = bare((os === 'win32' ? await $.env.get('USERPROFILE') : await $.env.get('HOME')) ?? '')
@@ -117,11 +124,13 @@ export async function watchPhotos($: EngineInterface): Promise<void> {
       await list($, [])
     }
     const os = await osName($)
-    if (os === 'linux' || !(await isSearchable($, root, os))) return
+    if (!(await isSearchable($, root, os))) return
     const { CLAUDE_PLUGIN_ROOT: home } = await $.process.hookEnv()
     if (!home || watcher) return
     const argv = os === 'darwin'
       ? ['/bin/zsh', '-f', `${home}/hooks/photo.sh`, root]
+      : os === 'linux'
+      ? ['bash', `${home}/hooks/photo-linux.sh`, root]
       : ['powershell.exe', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', `${home}/hooks/photo.ps1`, '-Root', root]
     const stream = $.process.spawn({ argv })
     const own = { root, stop: () => stopStream(stream) }

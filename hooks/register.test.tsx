@@ -900,3 +900,107 @@ test('on Windows every folder is searched, but not the home folder or a whole dr
   }
   expect(roots.length).toBe(1)
 })
+
+test('on Linux a script of its own looks for the pictures, and a terminal draws them', async ($, on) => {
+  engine(on)
+  on('session.cwd', () => ({ value: '/game' }))
+  on('session.info', () => ({ value: { platform: 'linux' } }) as any)
+  on('env.get', () => ({ value: '/home/me' }))
+  on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_ROOT: '/mod' } }))
+  let opened = ''
+  on('process.run', (_: unknown, e: any) => {
+    opened = JSON.stringify(e)
+    return { value: { exitCode: 0, stdout: '', stderr: '' } } as any
+  })
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+  let started = ''
+  on('process.spawn', async function* (_: unknown, e: any) {
+    started = JSON.stringify(e)
+    yield { stream: 'stdout', text: `BILD\t/game/new.png\t2000\t1600\t800\t${png}\nBILD\t/game/tall.png\t1000\t500\t2000\t${png}\nLISTE\t/game/new.png|2000\t/game/tall.png|1000\n` }
+    return { value: { code: 0, signal: null } }
+  } as any)
+  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+  await shown($, 'terminal')
+  expect(started).toContain('"bash","/mod/hooks/photo-linux.sh","/game"')
+
+  const ui = await ($ as any).ui.mount({ ...PANE, surface: 'terminal' })
+  const drawn = async () => JSON.stringify(await ui.drawn())
+  // 44 columns; half as many pixels high as wide, in cells twice as high as wide.
+  expect(await drawn()).toMatch(/"columns":44,"rows":11/)
+  expect(await drawn()).toContain('1 / 2')
+  await ui.press({ key: 'photo-older' })
+  // A tall one keeps its shape: narrower, and no higher than 16:10.
+  expect(await drawn()).toMatch(/"columns":7,"rows":14/)
+  await ui.press({ key: 'photo-open' })
+  expect(opened).toContain('/game/tall.png')
+  await ui.unmount()
+  expect(await shown($, 'vscode')).not.toContain(png)
+
+  // In a low pane it gets the rows the rest leaves, and none where those are too few.
+  const inRows = async (bodyRows: number) => {
+    const low = await ($ as any).ui.mount({ ...PANE, props: { ...PANE.props, scroll: { offset: 0, bodyRows } }, surface: 'terminal' })
+    const tree = JSON.stringify(await low.drawn())
+    await low.unmount()
+    return tree
+  }
+  expect(await inRows(21)).toMatch(/"rows":7/)
+  expect(await inRows(18)).not.toContain(png)
+})
+
+test('on Linux the tone is played by the sound system, else by the app, and a terminal can turn it off', async ($, on) => {
+  const clock = { at: 100_000 }
+  const store: Record<string, unknown> = {}
+  engine(on, undefined, [], clock, store)
+  on('session.info', () => ({ value: { platform: 'linux' } }) as any)
+  on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_ROOT: '/mod' } }))
+  let exitCode = 0
+  const heard: string[] = []
+  on('process.run', (_: unknown, e: any) => {
+    if (JSON.stringify(e).includes('/mod/sounds/ask.wav')) heard.push('system')
+    return { value: { exitCode, stdout: '', stderr: '' } } as any
+  })
+  on('audio.play', () => {
+    heard.push('app')
+    return { value: undefined } as any
+  })
+  on('classic.PermissionRequest', () => ({}))
+  const ask = async () => {
+    clock.at += 10_000
+    await ($ as any).classic.PermissionRequest({ tool_name: 'Bash', tool_input: { command: 'ls' } })
+    await new Promise(done => setTimeout(done, 20))
+  }
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await ask()
+  expect(heard).toEqual(['system'])
+  exitCode = 127
+  await ask()
+  expect(heard).toEqual(['system', 'system', 'app'])
+
+  const ui = await ($ as any).ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.press({ key: 'chimes' })
+  expect(store.chimes).toBe(false)
+  await ask()
+  expect(heard.length).toBe(3)
+  await ui.unmount()
+})
+
+test('a panel that waits undrawn in a narrow terminal is shown by the command, not hidden', async ($, on) => {
+  let opened = 0
+  let closed = 0
+  const pane = { id: 'live-status', isPlaced: false }
+  engine(on, () => {
+    opened++
+    pane.isPlaced = true
+    return { value: { isPlaced: true } }
+  }, undefined, undefined, undefined, [pane])
+  on('ui.close', () => {
+    closed++
+    return { value: undefined } as any
+  })
+  const command = () => ($ as any).command.run({ command: 'live-status', args: '' })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await command()
+  expect([opened, closed]).toEqual([1, 0])
+  await command()
+  expect([opened, closed]).toEqual([1, 1])
+})

@@ -1,6 +1,11 @@
 # Changelog
 
-[Deutsch](#deutsch)
+## 1.12.0 (2026-12-30)
+
+- **New (Linux):** a terminal that can draw pictures, such as kitty, shows those of the project. ImageMagick makes them small.
+- **Fixed (Linux):** the tone is now heard.
+- **New (terminal):** "Tone on" beside "Agents" turns the tone off.
+- **Fixed (terminal):** where the panel was waiting for a wider terminal, the first `/live-status` said "hidden" and showed nothing.
 
 ## 1.11.1 (2026-12-28)
 
@@ -41,47 +46,3 @@ The plugin now has full Mac support.
 ## 1.9.0 (2026-12-28)
 
 - **Removed:** the file tree with its "Files" pane, the command `/filetree` and all of its settings. The panel never needed it. If you want it, install [filetree](https://github.com/data-goblin/claude-code-filetree) by Kurt Buhler.
-
----
-
-## Deutsch
-
-### 1.11.1 (28.12.2026)
-
-- **Besser (Windows):** Ein großer Ordner wird seltener nach Bildern durchsucht, wie auf dem Mac, und braucht dadurch viel weniger Rechenleistung.
-
-### 1.11.0 (28.12.2026)
-
-- **Geändert (Windows und Mac):** Die Bildkarte erscheint jetzt in jedem Projekt, auch ohne Git oder Unreal; gibt es kein Bild, steht das dort. Der Benutzerordner selbst und ganze Laufwerke werden nicht durchsucht.
-- **Behoben:** Nach einem Wechsel in einen Ordner ohne Bilder bleiben die des vorigen Ordners nicht mehr stehen.
-- **Besser (Mac):** Ein großer Ordner wird seltener durchsucht.
-- Unter Linux ändert sich nichts.
-
-### 1.10.1 (28.12.2026)
-
-- **Behoben (Windows):** Die Karten passen jetzt bei jeder Breite ins Panel. Sie waren etwas zu breit, dadurch konnte rechts Text abgeschnitten werden, und bei sehr breitem Panel blieben sie bei 720 Pixeln stehen.
-- **Verbessert (Windows):** Der Rand links und rechts der Karten ist jetzt schmal und gleich breit, und die kleinen Pfeile stehen auf der Karte.
-- Unter Mac und Linux ändert sich nichts.
-
-### 1.10.0 (28.12.2026)
-
-Das Plugin hat jetzt volle Mac-Unterstützung.
-
-- **Neu (Mac):** Projektbilder gibt es jetzt auch auf dem Mac.
-- **Behoben (Mac):** Bei sehr breitem Panel bleiben die Karten nicht mehr bei 720 Pixeln stehen.
-- Unter Windows und Linux ändert sich nichts.
-
-### 1.9.2 (28.12.2026)
-
-- **Behoben (Mac):** Zwischen den Karten und dem rechten Rand des Panels blieb eine breite Lücke. Unter Windows und Linux ändert sich nichts.
-
-### 1.9.1 (28.12.2026)
-
-- **Behoben:** Ein Agent, der während des Neuladens fertig wurde, blieb im Panel für immer „aktiv“, und der Ton am Ende einer Aufgabe blieb aus. Das Panel gleicht seine Liste jetzt nach jedem Neuladen und bei jeder neuen Aufgabe mit den wirklich laufenden Agenten ab.
-- **Behoben:** Ein Werkzeugaufruf, dessen Ende das Panel nicht mitbekam, zählt in der nächsten Aufgabe nicht mehr als laufend.
-- **Schneller:** Nach Aufrufen, die nur lesen oder suchen, wird nicht mehr nach der Fahrplan-Datei gesucht.
-- Aufgeräumt: weniger doppelter Code, keine Typwarnungen mehr und ein neuer Test für den ersten Fehler.
-
-### 1.9.0 (28.12.2026)
-
-- **Entfernt:** der Dateibaum mit seinem Reiter „Files“, der Befehl `/filetree` und alle seine Einstellungen. Das Panel hat ihn nie gebraucht. Wer ihn möchte, installiert [filetree](https://github.com/data-goblin/claude-code-filetree) von Kurt Buhler.

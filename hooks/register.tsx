@@ -15,7 +15,8 @@ import { chooseLanguage, loadLanguage, percentText, tr } from './lang'
 import { apart } from './parts'
 import { BELL_W, QUICK, bellSvg, chime, chimesOn, loadChimes, toggleChimes } from './chime'
 import { GAP, roomOf, shareOut } from './layout'
-import { ARROW_W, EMPTY_H, arrowSvg, emptySvg, heightOf, leaf, openPhoto, photoNow, photoSvg, watchPhotos } from './photo'
+import { ARROW_W, EMPTY_H, arrowSvg, cellsOf, emptySvg, heightOf, leaf, openPhoto, photoNow, photoSvg, watchPhotos } from './photo'
+import { osName } from './system'
 import { SHIFT_W, arranged, loadOrder, resetOrder, shift, shiftArrows } from './order'
 import type { Telling } from './roadmap'
 import { ASK_H, acceptText, askSvg, isWayWide, readRoadmap, roadmapNow, roadmapView, waitingIn, wayAlt, wayCard, widenWay } from './roadmap'
@@ -148,6 +149,9 @@ async function openOnce($: EngineInterface): Promise<void> {
   }
 }
 
+// Whether the panel is to be seen: opened unasked, it waits undrawn where a terminal is too narrow for it.
+const isPanelShown = async ($: EngineInterface): Promise<boolean> => (await $.ui.panes()).some(p => p.id === PANE && p.isPlaced)
+
 const DURATIONS = 'durations'
 
 const durationsIn = (kept: unknown): Record<string, number[]> => {
@@ -192,8 +196,7 @@ async function collect($: EngineInterface, agent: Agent, answer: string): Promis
     .map((s, i) => ({ id: `${agent.id}-${agent.startedAt}-${i}`, text: s, from: `${nameOfAgent(agent)} · ${agent.description}`, role: agent.role ?? 'allround', isPicked: false }))
   if (!fresh.length) return
   await update($, suggestions, list => [...list, ...fresh].slice(-12))
-  const isOpen = (await $.ui.panes()).some(p => p.id === PANE)
-  if (!isOpen) $.ui.toast(
+  if (!(await isPanelShown($))) $.ui.toast(
     tr(
       `${fresh.length === 1 ? 'A suggestion' : `${fresh.length} suggestions`} from ${nameOfAgent(agent)}: /live-status shows them.`,
       `${fresh.length === 1 ? 'Ein Vorschlag' : `${fresh.length} Vorschläge`} von ${nameOfAgent(agent)}: /live-status zeigt sie.`,
@@ -330,7 +333,7 @@ export const register: Register = (on, options) => {
           ? tr('The live status panel speaks English.', 'Das Live-Status-Panel spricht Deutsch.')
           : tr('Unknown language. Try: /live-status en, /live-status de, /live-status auto or /live-status reset', 'Unbekannte Sprache. Möglich sind: /live-status en, /live-status de, /live-status auto oder /live-status reset'),
       }
-    const isOpen = (await $.ui.panes()).some(p => p.id === PANE)
+    const isOpen = await isPanelShown($)
     if (isOpen) await $.ui.close({ id: PANE })
     else await $.ui.open({ id: PANE, title: tr('Live status', 'Live-Status') })
     return { text: isOpen ? tr('Live status hidden.', 'Live-Status ausgeblendet.') : tr('Live status shown.', 'Live-Status eingeblendet.') }
@@ -899,6 +902,19 @@ export const register: Register = (on, options) => {
     }
 
     // Terminal, VS Code and phones: the same content as text.
+    const isLoud = await chimesOn($)
+    // Only a terminal draws a picture here, and only as a PNG, which Linux's script alone hands over.
+    const newest = e.surface === 'terminal' ? await photoNow($) : null
+    const picture = newest && (await osName($)) === 'linux' ? newest : null
+    const cell = picture && (await read($, { plugin: 'engine', key: 'cellPixels' } as const))
+    // The rows of everything else, about, and 9 for titles, gaps and arrows. The picture gets what is left: a pane that is
+    // too full jumps to its end, and the limits would be out of sight.
+    const taken = 9 + Math.max(1, limits.length) + crew.length * 4 + done.length + next.length + (asks ? 2 : 0) + (ideas.length ? 4 + ideas.length * 3 : 0)
+      + (way ? 5 + way.stretches.reduce((n, x) => n + (x.state === 'fertig' ? 1 : 2 + x.steps.length), 0) : 0)
+    const free = (e.props.scroll?.bodyRows || Infinity) - taken
+    // One column at the left is the button's own.
+    const box = picture && free >= 6 && cellsOf(picture, Math.max(1, (e.props.bodyColumns || 40) - 1), free, cell ? cell.height / cell.width : 2)
+    const { Image } = ui
     return (
       <Box flexDirection="column" gap={1}>
         <Box flexDirection="column">
@@ -918,7 +934,10 @@ export const register: Register = (on, options) => {
           {forecast && <Text color={LIMIT_COLOR[forecast.level][1]}>{forecast.text}</Text>}
         </Box>
         <Box flexDirection="column">
-          <Text weight="semibold">{tr('Agents', 'Agenten')} · {count}</Text>
+          <Box flexDirection="row" justifyContent="space-between" gap={1}>
+            <Text weight="semibold">{tr('Agents', 'Agenten')} · {count}</Text>
+            <Button key="chimes" label={isLoud ? tr('Tone on', 'Hinweiston an') : tr('Tone off', 'Hinweiston aus')} plain dimColor onPress={() => toggleChimes($)} />
+          </Box>
           {crew.map(d => (
             <Box key={`row-${d.id}`} flexDirection="column">
               <Text wrap="truncate-end">
@@ -957,6 +976,18 @@ export const register: Register = (on, options) => {
         </Box>
         {offers}
         {asks && <Button key="accept" label={`${asks.stretch.name}: ${tr('approve', 'abnehmen')}`} variant="primary" onPress={() => accept(asks)} />}
+        {picture && box && (
+          <Box flexDirection="column">
+            <Text weight="semibold">{tr('Project picture', 'Projektbild')}{picture.count > 1 ? ` · ${picture.index + 1} / ${picture.count}` : ''}</Text>
+            <Button key="photo-open" label={tr('Open the picture in full size', 'Bild groß öffnen')} plain onPress={() => openPhoto($, picture.path)}>
+              <Image source={{ png: picture.data }} columns={box.columns} rows={box.rows} alt={short(fileName(picture.path), 90)} />
+            </Button>
+            <Box flexDirection="row" gap={2}>
+              {picture.index > 0 && <Button key="photo-newer" label={tr('‹ Newer', '‹ Neuer')} plain dimColor onPress={() => leaf($, -1)} />}
+              {picture.index < picture.count - 1 && <Button key="photo-older" label={tr('Older ›', 'Älter ›')} plain dimColor onPress={() => leaf($, 1)} />}
+            </Box>
+          </Box>
+        )}
         {way && roadmapView(ui, way)}
       </Box>
     )

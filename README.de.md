@@ -22,12 +22,12 @@ claude plugin install live-status --marketplace kromminga15-prog/Claude-Live-Sta
 
 In der Desktop-App: **+** neben dem Eingabefeld → **Plugins** → **Add marketplace** → `kromminga15-prog/Claude-Live-Status` → **Add plugin**.
 
-## Neu in 1.11.1
+## Neu in 1.12.0
 
-- Unter Windows und auf dem Mac erscheint die Bildkarte in jedem Projekt, auch ohne Git oder Unreal.
-- Unter Windows schont die Bildersuche jetzt auch in sehr großen Ordnern den Prozessor.
+- Unter Linux zeigt das Terminal die Bilder des Projekts, und der Hinweiston ist zu hören.
+- In einem schmalen Terminal zeigt schon das erste `/live-status` das Panel; bisher hieß es „ausgeblendet“.
 
-Alle Änderungen: [CHANGELOG](CHANGELOG.md#deutsch).
+Alle Änderungen: [CHANGELOG](CHANGELOG.md).
 
 Zum Aktualisieren beide Befehle ausführen, danach Claude Code neu starten:
 
@@ -64,7 +64,8 @@ Leg eine Datei `docs/roadmap.json` in dein Projekt, das Beispiel steht in der [e
 ## Gut zu wissen
 
 - Es läuft in der **Desktop-App unter Windows und auf dem Mac**, beide werden voll unterstützt. Anderswo kann das Panel anders aussehen; Terminal und andere Oberflächen zeigen denselben Inhalt als Text, ohne die Pfeile für die Reihenfolge.
-- **Projektbilder** findet es unter Windows und auf dem Mac in jedem Ordner außer deinem Benutzerordner und ganzen Laufwerken. Ein mitlaufendes Skript (PowerShell unter Windows, zsh auf dem Mac) sucht sie in deinem Projektordner. Die Bilder bleiben auf deinem Rechner.
+- **Unter Linux** ist es für das Terminal gemacht. Bilder brauchen ImageMagick und ein Terminal, das sie zeichnen kann, etwa kitty oder Ghostty; der Hinweiston braucht `paplay`, `pw-play` oder `aplay`. Von selbst öffnet sich das Panel ab 144 Spalten, und ab 110, sobald du es einmal mit `/live-status` geöffnet hast.
+- **Projektbilder** findet es in jedem Ordner außer deinem Benutzerordner und ganzen Laufwerken. Ein mitlaufendes Skript (PowerShell unter Windows, zsh auf dem Mac, bash unter Linux) sucht sie in deinem Projektordner. Die Bilder bleiben auf deinem Rechner.
 - **Agenten werden um Auskunft gebeten.** Das Plugin hängt an jeden Auftrag eines Unteragenten eine kurze Notiz mit der Bitte um eine Fortschrittszeile und mögliche Vorschläge. Daher kommen die Prozente, und das kostet je Agent ein paar zusätzliche Tokens.
 - Die Restzeit ist eine Schätzung.
 

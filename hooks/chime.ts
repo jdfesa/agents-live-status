@@ -12,6 +12,8 @@ export const QUICK = 15_000
 let last = 0
 
 const PLAY = '(New-Object Media.SoundPlayer $env:LIVE_STATUS_SOUND).PlaySync()'
+// Whichever of the sound system's own players is there.
+const PLAY_LINUX = 'paplay "$1" || pw-play "$1" || aplay -q "$1"'
 
 export async function loadChimes($: EngineInterface): Promise<void> {
   const isOn = (await $.store.get(KEY)) !== false
@@ -28,10 +30,18 @@ export async function chime($: EngineInterface, what: 'done' | 'ask'): Promise<v
     const at = await $.clock.now()
     if (at - last < 3000) return
     last = at
-    if ((await osName($)) === 'win32') {
+    const os = await osName($)
+    if (os !== 'darwin') {
       const { CLAUDE_PLUGIN_ROOT: home } = await $.process.hookEnv()
-      if (home) await $.process.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', PLAY], { timeoutMs: 10_000, env: { LIVE_STATUS_SOUND: `${home}/sounds/${what}.wav` } })
-    } else await (what === 'done' ? $.audio.play({ asset: 'sounds/done.wav' }) : $.audio.play({ asset: 'sounds/ask.wav' }))
+      const file = `${home}/sounds/${what}.wav`
+      if (os === 'win32') {
+        if (home) await $.process.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', PLAY], { timeoutMs: 10_000, env: { LIVE_STATUS_SOUND: file } })
+        return
+      }
+      if (home && (await $.process.run(['sh', '-c', PLAY_LINUX, 'sh', file], { timeoutMs: 10_000 })).exitCode === 0) return
+    }
+    // On a Mac, and for a Linux session in the cloud, whose tone the app plays.
+    await (what === 'done' ? $.audio.play({ asset: 'sounds/done.wav' }) : $.audio.play({ asset: 'sounds/ask.wav' }))
   } catch (error) {
     $.ui.log(`Tone: ${error instanceof Error ? error.message : String(error)}`, { to: 'debug' })
   }
