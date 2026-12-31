@@ -17,7 +17,7 @@ test('a tone sounds when Claude is done after a while or asks, and not once it i
   on('turn.complete', () => ({ text: '' }))
   on('classic.PermissionRequest', () => ({}))
   const turn = async (ms: number, reason = 'answer') => {
-    await ($ as any).turn.start({ text: 'Los', turnId: 't' })
+    await ($ as any).turn.start({ text: 'Go', turnId: 't' })
     clock.at += ms
     await ($ as any).turn.complete({ turnId: 't', reason, answer: '' })
     await settle()

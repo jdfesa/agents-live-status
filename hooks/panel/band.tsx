@@ -4,7 +4,6 @@ import type { Call, Phase, Status, Step } from '../../types'
 import { clockNow, drewText } from '../clock'
 import { othersNow } from '../codex'
 import { PHASE_COLOR, fit, isBookkeeping, labelOf, nameOf, spinner, svg, text, ticking, time, widthOf } from '../draw'
-import { tr } from '../lang'
 import { noteRoom, showPane } from '../pane'
 import { agentsNow, callsNow, planNow, statusNow } from '../state'
 
@@ -19,7 +18,7 @@ export const bandSvg = (W: number, s: Status, call: Call | undefined, steps: Ste
   const right = say(time(ms))
   const from = 27 + widthOf(label, 12.5) * 1.05 + 8
   const doing = call ? `${nameOf(call.tool)}${call.detail ? ` · ${call.detail}` : ''}` : ''
-  const mark = s.phase === 'freigabe' ? '<circle class="a pulse" cx="13" cy="13" r="4.500"/>' : spinner(13, 13, 5.5, 'a', 2)
+  const mark = s.phase === 'approval' ? '<circle class="a pulse" cx="13" cy="13" r="4.500"/>' : spinner(13, 13, 5.5, 'a', 2)
   return svg(
     W,
     BAND_H,
@@ -32,19 +31,19 @@ ${ticking(W - 12, 17.5, ms, { size: 11.5, cls: 's', end: true }, say)}`,
 }
 
 const COLOR: Record<Phase, string> = {
-  bereit: '#5fbf8f',
-  wartet: '#8f8cf4',
-  denkt: '#8f8cf4',
-  schreibt: '#378ADD',
+  ready: '#5fbf8f',
+  waiting: '#8f8cf4',
+  thinking: '#8f8cf4',
+  writing: '#378ADD',
   tool: '#D97757',
-  freigabe: '#e5a50a',
+  approval: '#e5a50a',
 }
 
 export const band = (on: On): void => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     noteRoom(e.surface === 'terminal' && e.viewport?.isFullscreen === true && e.viewport.columns >= 110)
     const s = await statusNow($)
-    if (e.props.hasSurvey || s.phase === 'bereit') return next(e)
+    if (e.props.hasSurvey || s.phase === 'ready') return next(e)
     // Other mods' bands stay beneath this row; the engine's own placeholder is never nested.
     const drawn = await Promise.resolve(next(e)).catch(() => null)
     const below = drawn && typeof drawn === 'object' && (drawn as { type?: string }).type !== 'engine' ? drawn : null
@@ -52,12 +51,12 @@ export const band = (on: On): void => {
     const ui = $.ui.resolve(e)
     const { Box, Text, Button } = ui
     const all = await callsNow($)
-    const current = all.filter(c => c.state === 'läuft' && !isBookkeeping(c.tool) && c.agentId === undefined).at(-1)
+    const current = all.filter(c => c.state === 'running' && !isBookkeeping(c.tool) && c.agentId === undefined).at(-1)
     const steps = await planNow($)
     const at = Math.max(await clockNow($), s.turnStartedAt)
     if (e.surface !== 'desktop') drewText(at)
-    const helpers = [...(await agentsNow($)), ...(await othersNow($)).agents].filter(a => a.state === 'läuft').length
-    const crew = helpers ? `${helpers} ${helpers === 1 ? 'Agent' : tr('agents', 'Agenten')}` : ''
+    const helpers = [...(await agentsNow($)), ...(await othersNow($)).agents].filter(a => a.state === 'running').length
+    const crew = helpers ? `${helpers} ${helpers === 1 ? 'Agent' : 'agents'}` : ''
     const doing = current ? [nameOf(current.tool), current.detail].filter(Boolean).join(' · ') : ''
     const details = (
       <Button key="live-status-open" label="Details" plain onPress={() => void showPane($)} />

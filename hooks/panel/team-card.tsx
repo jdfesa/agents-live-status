@@ -4,7 +4,6 @@ import { ROW_H } from '../agents/figures'
 import type { Link } from '../agents/figures'
 import type { Table } from '../cells'
 import { HEAD_H, hasRoom } from '../draw'
-import { tr } from '../lang'
 import { drawBehind, drawCrew, openNoteHeight } from './crew'
 import type { Card } from './crew'
 import { FOOT_H, ITEM_H, footSvg, headSvg, tallyHeight, tallySvg } from './pieces'
@@ -26,7 +25,7 @@ export function teamCard($: EngineInterface, ui: Table, W: number, view: View, {
         <Svg source={tallySvg(W, work.bar, below, color)} alt={count} width={W} height={tally} />
         {drawBehind($, ui, W, view, behind, linkAt)}
         {drawCrew($, ui, W, view, crew, i => linkAt(behind.length + i))}
-        <Svg source={footSvg(W)} alt={tr('End of the list', 'Ende der Liste')} width={W} height={FOOT_H} />
+        <Svg source={footSvg(W)} alt="End of the list" width={W} height={FOOT_H} />
       </Box>
     ),
   }

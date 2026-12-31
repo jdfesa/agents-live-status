@@ -3,7 +3,7 @@ import { PANEL, engine, shown } from './test-kit'
 
 test('the road map shows what is left of the whole project, and follows its file', async ($, on) => {
   engine(on)
-  on('session.cwd', () => ({ value: 'D:/Spiel' }))
+  on('session.cwd', () => ({ value: 'D:/game' }))
   let at = 1
   let isReady = false
   let filled = ''
@@ -15,38 +15,38 @@ test('the road map shows what is left of the whole project, and follows its file
   on('fs.stat', () => ({ value: { mtimeMs: at } }) as any)
   on('fs.read', () => ({
     value: JSON.stringify({
-      ziel: 'Ein kleines Spiel',
-      phasen: [
-        { name: 'Laufen', stand: 'fertig' },
-        { name: 'Klang', stand: 'abnahme', stunden: [5, 5] },
-        { name: 'Pferd', stand: 'läuft', stunden: [2, 4], schritte: [{ name: 'Modell', fertig: isReady }, { name: 'Reiten' }] },
-        { name: 'Build', stand: 'offen', stunden: [1, 2] },
+      goal: 'A small game',
+      phases: [
+        { name: 'Walking', state: 'done' },
+        { name: 'Sound', state: 'review', hours: [5, 5] },
+        { name: 'Horse', state: 'running', hours: [2, 4], steps: [{ name: 'Model', done: isReady }, { name: 'Riding' }] },
+        { name: 'Build', state: 'open', hours: [1, 2] },
       ],
     }),
   }))
   on('tool.call', () => ({ result: {} }))
 
-  await $.session.start({ cwd: 'D:/Spiel', surface: 'desktop', isInteractive: true })
+  await $.session.start({ cwd: 'D:/game', surface: 'desktop', isInteractive: true })
   await $.tool.call({ tool: 'Bash', command: 'ls' })
   for (const surface of ['desktop', 'terminal']) {
     const tree = await shown($, surface)
-    for (const x of ['Fahrplan', 'Ein kleines Spiel', 'wartet auf dich', 'Reiten', '3–6 Std.', 'Klang: abnehmen']) expect(tree).toContain(x)
+    for (const x of ['Roadmap', 'A small game', 'waits for you', 'Riding', '3–6 h', 'Sound: approve']) expect(tree).toContain(x)
   }
 
   // One of four is done, and none of the two steps of the one under way.
-  expect(await shown($, 'desktop')).toContain('25 %')
-  expect(await shown($, 'desktop')).not.toContain('Laufen')
+  expect(await shown($, 'desktop')).toContain('25%')
+  expect(await shown($, 'desktop')).not.toContain('Walking')
   const ui = await ($ as any).ui.mount({ ...PANEL, surface: 'desktop' })
   await ui.press({ key: 'way' })
-  expect(JSON.stringify(await ui.drawn())).toContain('Laufen')
+  expect(JSON.stringify(await ui.drawn())).toContain('Walking')
   await ui.press({ key: 'way' })
   await ui.press({ key: 'accept' })
-  expect(filled).toBe('Klang ist abgenommen. Weiter mit: Build.')
+  expect(filled).toBe('Sound is approved. Go on with: Build.')
   await ui.unmount()
 
   at = 2
   isReady = true
   await $.tool.call({ tool: 'Bash', command: 'ls' })
-  expect(await shown($, 'desktop')).toContain('2–4 Std.')
-  expect(await shown($, 'desktop')).toContain('38 %')
+  expect(await shown($, 'desktop')).toContain('2–4 h')
+  expect(await shown($, 'desktop')).toContain('38%')
 })

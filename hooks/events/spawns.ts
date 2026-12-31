@@ -40,10 +40,10 @@ export async function wakeAgent($: EngineInterface, id: string): Promise<void> {
   const at = await $.clock.now()
   await changeAgents($, list =>
     list.map(a => {
-      if (a.id !== id || a.state === 'läuft') return a
+      if (a.id !== id || a.state === 'running') return a
       const { endedAt: _ended, percent: _percent, percentAt: _at, doing: _doing, isPast, ...rest } = a
       // Back from an earlier task, its number may be taken by now.
-      return { ...rest, ...(isPast && { nr: nextNr(list, a) }), startedAt: at, state: 'läuft', last: '' }
+      return { ...rest, ...(isPast && { nr: nextNr(list, a) }), startedAt: at, state: 'running', last: '' }
     }),
   )
 }
@@ -58,17 +58,17 @@ export async function endAgent($: EngineInterface, id: string, reason: string, s
     await learn($, agent.type ?? 'general-purpose', at - agent.startedAt)
   }
   await changeAgents($, list =>
-    list.map(a => (a.id === id ? { ...a, endedAt: at, state: hasAnswered ? 'fertig' : 'fehler', report: short(reportIn(answer), 160) } : a)),
+    list.map(a => (a.id === id ? { ...a, endedAt: at, state: hasAnswered ? 'done' : 'failed', report: short(reportIn(answer), 160) } : a)),
   )
 }
 
 // How an agent that no longer works ended, by the status the session lists it with.
-const ENDED: Readonly<Record<string, 'fertig' | 'fehler'>> = { completed: 'fertig', idle: 'fertig', failed: 'fehler', killed: 'fehler' }
+const ENDED: Readonly<Record<string, 'done' | 'failed'>> = { completed: 'done', idle: 'done', failed: 'failed', killed: 'failed' }
 
 // Checks the agents shown at work against the session's own list: one can end unheard, such as while this plugin reloads.
 // When it ended is not known, so it is ticked off without a time; one the session no longer knows is not listed any more.
 export async function settleAgents($: EngineInterface): Promise<void> {
-  const before = (await agentsNow($)).filter(a => a.state === 'läuft')
+  const before = (await agentsNow($)).filter(a => a.state === 'running')
   if (!before.length) return
   const listed = new Map((await $.agent.list()).map(a => [a.id, a.status as string]))
   const over = new Map(before.filter(a => !listed.has(a.id) || ENDED[listed.get(a.id)!]).map(a => [a.id, a.startedAt]))
@@ -76,13 +76,13 @@ export async function settleAgents($: EngineInterface): Promise<void> {
   await changeAgents($, list =>
     list.map(a => {
       // Ended or woken again in the meantime, what was heard of it is newer than the list.
-      if (a.state !== 'läuft' || over.get(a.id) !== a.startedAt) return a
+      if (a.state !== 'running' || over.get(a.id) !== a.startedAt) return a
       const how = ENDED[listed.get(a.id) ?? '']
-      return how ? { ...a, state: how } : { ...a, state: 'fehler' as const, isPast: true as const }
+      return how ? { ...a, state: how } : { ...a, state: 'failed' as const, isPast: true as const }
     }),
   )
-  const working = new Set((await agentsNow($)).filter(a => a.state === 'läuft').map(a => a.id))
-  await changeCalls($, list => list.filter(c => c.state !== 'läuft' || c.agentId === undefined || !over.has(c.agentId) || working.has(c.agentId)))
+  const working = new Set((await agentsNow($)).filter(a => a.state === 'running').map(a => a.id))
+  await changeCalls($, list => list.filter(c => c.state !== 'running' || c.agentId === undefined || !over.has(c.agentId) || working.has(c.agentId)))
 }
 
 // The name of the worktree an agent works in, where that is not the session's own folder.
@@ -106,7 +106,7 @@ export const spawns = (on: On): void => {
       description: short(e.description || e.subagentType, 90),
       model: started.model,
       startedAt: at,
-      state: 'läuft',
+      state: 'running',
       last: '',
       type: e.subagentType,
       role: roleOf(e.subagentType, e.description, e.prompt),

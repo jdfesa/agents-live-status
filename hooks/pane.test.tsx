@@ -22,8 +22,8 @@ test('the panel opens by itself once a window is there, and stays closed once th
   expect(opened).toBe(0)
 
   hasWindow = true
-  await ($ as any).turn.start({ text: 'Los', turnId: 't1' })
-  await ($ as any).turn.start({ text: 'Weiter', turnId: 't2' })
+  await ($ as any).turn.start({ text: 'Go', turnId: 't1' })
+  await ($ as any).turn.start({ text: 'On', turnId: 't2' })
   await shown($, 'desktop')
   expect(opened).toBe(1)
 
@@ -34,7 +34,7 @@ test('the panel opens by itself once a window is there, and stays closed once th
   // Reloading the plugins brings it back, even where this one is unchanged and keeps running.
   expect((await ($ as any).command.run({ command: 'reload-plugins', args: '' })).text).toBe('Reloaded')
   expect(waits).toBe(1)
-  await ($ as any).turn.start({ text: 'Und weiter', turnId: 't4' })
+  await ($ as any).turn.start({ text: 'Go on', turnId: 't4' })
   expect(opened).toBe(2)
 })
 
@@ -45,7 +45,7 @@ test('a fresh load leaves a panel alone that is still open', async ($, on) => {
     return { value: { isPlaced: true } }
   }, undefined, undefined, undefined, [{ id: 'live-status' }])
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await ($ as any).turn.start({ text: 'Los', turnId: 't1' })
+  await ($ as any).turn.start({ text: 'Go', turnId: 't1' })
   expect(opened).toBe(0)
 })
 
@@ -82,7 +82,7 @@ test('a panel that waits undrawn opens with the first message of the person, whe
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   const says = async (columns: number, kind: string) => {
     const band = await ($ as any).ui.mount({ plugin: 'live-status', component: 'AbovePrompt', requestId: 'band', surface: 'terminal', viewport: { columns, rows: 60, isFullscreen: true }, props: { hasSurvey: false, bodyColumns: columns - 5, view: {} } }).catch(() => undefined)
-    await ($ as any).prompt.submit({ text: 'Los', wait: false, origin: { kind } })
+    await ($ as any).prompt.submit({ text: 'Go', wait: false, origin: { kind } })
     await band?.unmount()
     return opened
   }

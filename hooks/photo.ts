@@ -4,7 +4,6 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 import type { Photo } from '../types'
 import { PAD, cardHead, slab, svg, text } from './draw'
-import { tr } from './lang'
 import { openCommand, osName, stopStream } from './system'
 
 const photos = atom({ plugin: 'live-status', key: 'photos' } as const, [] as Photo[])
@@ -23,7 +22,7 @@ let watcher: { root: string; stop: () => void } | null = null
 /** One line of the child: a picture, or nothing. */
 export const photoIn = (line: string): (Photo & { data: string }) | null => {
   const [mark, path, at, width, height, data] = line.trim().split('\t')
-  if (mark !== 'BILD' || !path || !data || data.length > MOST || !(Number(width) > 0) || !(Number(height) > 0)) return null
+  if (mark !== 'PICTURE' || !path || !data || data.length > MOST || !(Number(width) > 0) || !(Number(height) > 0)) return null
   return { path, at: Number(at), width: Number(width), height: Number(height), data }
 }
 
@@ -71,7 +70,7 @@ export const arrowSvg = (by: 1 | -1, H: number): string =>
  */
 export const photoSvg = (p: Shown, W: number, H: number): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="'Segoe UI',sans-serif" font-size="11" text-anchor="middle"><clipPath id="c"><rect width="${W}" height="${H}" rx="10"/></clipPath>
-<rect width="${W}" height="${H}" rx="10" fill="#8b8983" fill-opacity=".16"/><text x="${W / 2}" y="${H / 2 + 4}" fill="#8b8983">${tr('Click to open the picture', 'Klicken öffnet das Bild')}</text>
+<rect width="${W}" height="${H}" rx="10" fill="#8b8983" fill-opacity=".16"/><text x="${W / 2}" y="${H / 2 + 4}" fill="#8b8983">Click to open the picture</text>
 <image href="data:image/${p.data.startsWith('iVBOR') ? 'png' : 'jpeg'};base64,${p.data}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c)"/>
 <rect x=".65" y=".65" width="${W - 1.3}" height="${H - 1.3}" rx="9.400" fill="none" stroke="#8b8983" stroke-width="1.300"/>${
     p.count > 1 ? `<rect x="${W - 60}" y="${H - 28}" width="52" height="20" rx="10" fill="#141413" fill-opacity=".62"/><text x="${W - 34}" y="${H - 14}" fill="#fff">${p.index + 1} / ${p.count}</text>` : ''
@@ -81,7 +80,7 @@ export const photoSvg = (p: Shown, W: number, H: number): string =>
 export async function openPhoto($: EngineInterface, path: string): Promise<void> {
   const { argv, init } = openCommand(await osName($), path)
   const isOpen = await $.process.run(argv, init).then(run => run.exitCode === 0, () => false)
-  if (!isOpen) $.ui.toast(tr('The picture cannot be opened. The file may be gone.', 'Das Bild lässt sich nicht öffnen. Vielleicht gibt es die Datei nicht mehr.'))
+  if (!isOpen) $.ui.toast('The picture cannot be opened. The file may be gone.')
 }
 
 // Every folder counts, but for the home folder, those around it and a drive as a whole: there the search would go through
@@ -101,7 +100,7 @@ export const emptySvg = (W: number): string =>
     W,
     EMPTY_H,
     {},
-    `${slab(W, EMPTY_H, { top: true, bottom: true })}${cardHead(W - PAD, tr('Project picture', 'Projektbild'), '', '', '')}${text(PAD, 46, tr('No picture found yet', 'Noch kein Bild gefunden'), { size: 12, cls: 's' })}`,
+    `${slab(W, EMPTY_H, { top: true, bottom: true })}${cardHead(W - PAD, 'Project picture', '', '', '')}${text(PAD, 46, 'No picture found yet', { size: 12, cls: 's' })}`,
   )
 
 /** Starts looking in the session's folder; called again, it only acts where the folder changed or the child is gone. */
@@ -140,7 +139,7 @@ export async function watchPhotos($: EngineInterface): Promise<void> {
             const { data, ...about } = found
             bytes.set(keyOf(about), data)
             fresh.set(keyOf(about), about)
-          } else if (line.startsWith('LISTE\t')) await list($, line.trim().split('\t').slice(1))
+          } else if (line.startsWith('LIST\t')) await list($, line.trim().split('\t').slice(1))
         }
       }
     } finally {

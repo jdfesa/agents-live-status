@@ -29,7 +29,7 @@ async function setPhase($: EngineInterface, phase: Phase): Promise<void> {
 async function clearAway($: EngineInterface): Promise<void> {
   await update($, isNewTask, () => false)
   await forgetOver($)
-  await changeAgents($, list => list.map(a => (a.state === 'läuft' ? a : { ...a, isPast: true as const })))
+  await changeAgents($, list => list.map(a => (a.state === 'running' ? a : { ...a, isPast: true as const })))
   // A finished plan goes; of an unfinished one what is left stays.
   await changePlan($, prev =>
     prev.every(x => x.status === 'completed') ? [] : prev.map(x => (x.status === 'completed' ? { ...x, isPast: true as const } : x)),
@@ -41,18 +41,18 @@ async function beginTurn($: EngineInterface, text: string): Promise<void> {
   const at = await $.clock.now()
   await setClock($, at)
   // Of the last turn's own calls none still runs: one that seems to ended unheard.
-  await changeCalls($, list => (list.some(c => c.state === 'läuft' && c.agentId === undefined) ? list.filter(c => c.state !== 'läuft' || c.agentId !== undefined) : list))
+  await changeCalls($, list => (list.some(c => c.state === 'running' && c.agentId === undefined) ? list.filter(c => c.state !== 'running' || c.agentId !== undefined) : list))
   if (await read($, isNewTask)) await clearAway($)
   const stepsBefore = doneIn(await planNow($))
-  await changeStatus($, prev => ({ phase: 'wartet', prompt: short(text, 140) || prev.prompt, turnStartedAt: at, calls: 0, outcome: '', stepsBefore }))
+  await changeStatus($, prev => ({ phase: 'waiting', prompt: short(text, 140) || prev.prompt, turnStartedAt: at, calls: 0, outcome: '', stepsBefore }))
 }
 
 async function endTurn($: EngineInterface, reason: 'answer' | 'aborted' | 'refusal' | 'error', at: number): Promise<void> {
-  const outcome = { answer: 'fertig', aborted: 'abgebrochen', refusal: 'abgelehnt', error: 'API-Fehler' }[reason]
+  const outcome = { answer: 'finished', aborted: 'stopped', refusal: 'declined', error: 'failed: API error' }[reason]
   const { turnStartedAt } = await statusNow($)
-  await changeStatus($, prev => ({ ...prev, phase: 'bereit', turnEndedAt: at, outcome }))
+  await changeStatus($, prev => ({ ...prev, phase: 'ready', turnEndedAt: at, outcome }))
   // With helpers still at work it is not over yet.
-  const isOver = reason !== 'aborted' && !(await agentsNow($)).some(a => a.state === 'läuft')
+  const isOver = reason !== 'aborted' && !(await agentsNow($)).some(a => a.state === 'running')
   if (isOver && at - turnStartedAt >= QUICK) void chime($, 'done')
   await measure($)
 }
@@ -74,14 +74,14 @@ export const turns = (on: On): void => {
 
   on('turn.step', async function* ($, e, next) {
     const isMain = e.agentId === undefined
-    if (isMain) await setPhase($, 'wartet')
+    if (isMain) await setPhase($, 'waiting')
     const stream = next(e)
     let item = await stream.next()
-    let seen: Phase = 'wartet'
+    let seen: Phase = 'waiting'
     let said = ''
     while (!item.done) {
       const kind = item.value.kind
-      const phase: Phase | null = kind === 'thinking' ? 'denkt' : kind === 'text' ? 'schreibt' : null
+      const phase: Phase | null = kind === 'thinking' ? 'thinking' : kind === 'text' ? 'writing' : null
       if (isMain && phase && phase !== seen) {
         seen = phase
         await setPhase($, phase)

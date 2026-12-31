@@ -6,7 +6,6 @@ import { colorOf } from '../agents/roles'
 import { isBusy } from '../agents/rows'
 import { toggleChimes } from '../chime'
 import { nameOf, time } from '../draw'
-import { percentText, tr } from '../lang'
 import { LIMIT_COLOR } from '../limits'
 import { acceptText } from '../roadmap'
 import { putInPrompt } from '../suggestions'
@@ -16,7 +15,7 @@ import { roadmapView } from './roadmap'
 import { CALL_MARK, aboutOf } from './view'
 import type { View } from './view'
 
-const ITEM_MARK: Record<Item['state'], string> = { fertig: '✓', fehler: '✗', offen: '○' }
+const ITEM_MARK: Record<Item['state'], string> = { done: '✓', failed: '✗', open: '○' }
 
 function drawDetails($: EngineInterface, { Box, Text, Button }: ElementTable, view: View, id: string) {
   if (id !== view.chosen) return null
@@ -36,7 +35,7 @@ function drawDetails($: EngineInterface, { Box, Text, Button }: ElementTable, vi
           </Text>
         </Text>
       ))}
-      {canView && <Button key={`view-${id}`} label={tr('View conversation', 'Gespräch ansehen')} onPress={() => viewAgent($, id)} />}
+      {canView && <Button key={`view-${id}`} label="View conversation" onPress={() => viewAgent($, id)} />}
     </Box>
   )
 }
@@ -47,16 +46,16 @@ function drawCrew($: EngineInterface, ui: ElementTable, view: View, crew: Row[])
     <Box key={`row-${d.id}`} flexDirection="column">
       <Text wrap="truncate-end">
         <Text weight="semibold" color={colorOf(d)[1]}>
-          {d.mood === 'fertig' ? '✓' : d.mood === 'fehler' ? '✗' : '●'} {d.name}
+          {d.mood === 'done' ? '✓' : d.mood === 'failed' ? '✗' : '●'} {d.name}
         </Text>{' '}
         <Text dimColor>{d.clock}</Text>
       </Text>
       <Text wrap="truncate-end">{d.doing}</Text>
       <Text dimColor wrap="truncate-end">
         {d.note}
-        {isBusy(d) && d.mood !== 'fragt' ? ` · ${restText(d.rest)}` : ''}
+        {isBusy(d) && d.mood !== 'asking' ? ` · ${restText(d.rest)}` : ''}
       </Text>
-      <Button key={`look-${d.id}`} label={d.id === view.chosen ? tr('Less', 'Weniger') : 'Details'} plain dimColor onPress={() => choose($, d.id)} />
+      <Button key={`look-${d.id}`} label={d.id === view.chosen ? 'Less' : 'Details'} plain dimColor onPress={() => choose($, d.id)} />
       {drawDetails($, ui, view, d.id)}
     </Box>
   ))
@@ -69,7 +68,7 @@ function drawItems($: EngineInterface, ui: ElementTable, view: View, items: Item
     const { agentId } = x
     if (agentId === undefined)
       return (
-        <Text key={`item-${x.id}`} dimColor={x.state !== 'offen'} wrap="truncate-end">
+        <Text key={`item-${x.id}`} dimColor={x.state !== 'open'} wrap="truncate-end">
           {line}
         </Text>
       )
@@ -85,18 +84,18 @@ function drawItems($: EngineInterface, ui: ElementTable, view: View, items: Item
 const drawLimits = ({ Box, Text }: ElementTable, { limits, using, forecast }: View) => (
   <Box flexDirection="column">
     <Text weight="semibold" color={using ? '#378ADD' : undefined}>
-      {tr('Usage limits', 'Nutzungslimit')}{using ? ` ● ${tr('in use', 'wird verbraucht')}` : ''}
+      Usage limits{using ? ` ● in use` : ''}
     </Text>
     {limits.map(l => (
       <Text key={`limit-${l.name}`}>
         {l.name}{' '}
         <Text weight="semibold" color={LIMIT_COLOR[l.level][1]}>
-          {percentText(l.percent)}
+          {`${l.percent}%`}
         </Text>{' '}
         <Text dimColor>{l.note}</Text>
       </Text>
     ))}
-    {limits.length === 0 && <Text dimColor>{tr('Comes with the next answer.', 'Kommt mit der nächsten Antwort.')}</Text>}
+    {limits.length === 0 && <Text dimColor>Comes with the next answer.</Text>}
     {forecast && <Text color={LIMIT_COLOR[forecast.level][1]}>{forecast.text}</Text>}
   </Box>
 )
@@ -112,12 +111,12 @@ export function drawText($: EngineInterface, ui: ElementTable, view: View) {
       <Box flexDirection="column">
         <Box flexDirection="row" justifyContent="space-between" gap={1}>
           <Text weight="semibold">{title} · {count}</Text>
-          <Button key="chimes" label={isLoud ? tr('Tone on', 'Hinweiston an') : tr('Tone off', 'Hinweiston aus')} plain dimColor onPress={() => toggleChimes($)} />
+          <Button key="chimes" label={isLoud ? 'Tone on' : 'Tone off'} plain dimColor onPress={() => toggleChimes($)} />
         </Box>
         {drawCrew($, ui, view, crew)}
-        {work.done.length > done.length && <Text dimColor>+ {work.done.length - done.length} {tr('done earlier', 'frühere fertig')}</Text>}
+        {work.done.length > done.length && <Text dimColor>+ {work.done.length - done.length} done earlier</Text>}
         {drawItems($, ui, view, [...done, ...next])}
-        {work.next.length > next.length && <Text dimColor>+ {work.next.length - next.length} {tr('more open', 'weitere offen')}</Text>}
+        {work.next.length > next.length && <Text dimColor>+ {work.next.length - next.length} more open</Text>}
       </Box>
       {teams.map(({ by, name, color, crew, work, count }) => (
         <Box key={`team-${by}`} flexDirection="column">
@@ -127,7 +126,7 @@ export function drawText($: EngineInterface, ui: ElementTable, view: View) {
         </Box>
       ))}
       {ideasText($, ui, ideas)}
-      {asks && <Button key="accept" label={`${asks.stretch.name}: ${tr('approve', 'abnehmen')}`} variant="primary" onPress={() => putInPrompt($, acceptText(asks))} />}
+      {asks && <Button key="accept" label={`${asks.stretch.name}: approve`} variant="primary" onPress={() => putInPrompt($, acceptText(asks))} />}
       {way && roadmapView(ui, way)}
     </Box>
   )

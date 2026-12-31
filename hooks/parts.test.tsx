@@ -7,7 +7,7 @@ const world = (on: any) => {
   const opened: string[] = []
   on('clock.every', () => ({ value: undefined }))
   on('clock.now', () => ({ value: 1000 }))
-  on('store.get', (_: unknown, e: { key: string }) => ({ value: e.key === 'language' ? 'en' : undefined }))
+  on('store.get', () => ({ value: undefined }))
   on('store.keys', () => ({ value: [] }))
   on('command.register', (_: unknown, e: { name: string }) => {
     commands.push(e.name)
@@ -45,15 +45,15 @@ test('the panel and Clawd both start from this one plugin', async ($, on) => {
   // The panel is the only pane that opens by itself.
   expect(opened.filter(id => id !== 'live-status')).toEqual([])
 
-  await raise.prompt.submit({ text: 'Los', wait: false, origin: { kind: 'composer' } })
-  await raise.turn.start({ text: 'Los', turnId: 't1' })
+  await raise.prompt.submit({ text: 'Go', wait: false, origin: { kind: 'composer' } })
+  await raise.turn.start({ text: 'Go', turnId: 't1' })
   await $.tool.call({ tool: 'Bash', command: 'ls' } as any)
   // Two hooks stand on it, and it runs once.
   expect(runs).toBe(1)
 
   const panel = await $.ui.mount({
     plugin: 'live-status', component: 'Pane', requestId: 'live-status', surface: 'desktop',
-    props: { title: 'Live-Status', isFocused: false, bodyColumns: 45, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
+    props: { title: 'Live status', isFocused: false, bodyColumns: 45, placement: 'dock', scroll: { offset: 0, bodyRows: 40 }, view: {} },
   } as any)
   expect(JSON.stringify(await panel.drawn())).toContain('Agents')
   await panel.unmount()
@@ -88,7 +88,7 @@ test('a fault in one part stays there, and what it stood on still happens once',
 
   // Without a fault its own answer stands, and a failure from beneath goes up as it came.
   expect(await apart($, 'Teil', { text: 'a' }, next, async pass => ({ text: `${(await pass({ text: 'c' })).text}?` }))).toEqual({ text: 'c!?' })
-  const deep = new Error('von unten')
+  const deep = new Error('of unten')
   let got: unknown
   await apart($, 'Teil', {}, async (_e: unknown) => { throw deep }, pass => pass({})).catch((error: unknown) => (got = error))
   expect(got).toBe(deep)

@@ -8,7 +8,6 @@ import { isBusy } from '../agents/rows'
 import type { Work } from '../agents/rows'
 import { AMBER, BAR_H, CLAY, GREEN, HEAD_H, PAD, RED, TEXT_X, cardHead, fit, rail, segments, slab, station, svg, text, ticking, widthOf, wrap } from '../draw'
 import type { Pair } from '../draw'
-import { tr } from '../lang'
 
 /** Who it is, what it does right now, what is left, what it is all for and how far it is. */
 export const rowSvg = (W: number, d: Row): string => {
@@ -16,7 +15,7 @@ export const rowSvg = (W: number, d: Row): string => {
   const w = W - PAD
   const share = d.rest.share
   const rest =
-    { fertig: tr('done', 'erledigt'), fehler: tr('stopped', 'abgebrochen'), fragt: tr('paused until you decide', 'pausiert, bis du entscheidest'), schläft: '' }[d.mood as string] ?? restText(d.rest)
+    { done: 'done', failed: 'stopped', asking: 'paused until you decide', asleep: '' }[d.mood as string] ?? restText(d.rest)
   const bar =
     share === undefined
       ? '<rect class="a pulse" y="47" width="14" height="5" rx="2.500"/>'
@@ -29,13 +28,13 @@ export const rowSvg = (W: number, d: Row): string => {
   return svg(
     W,
     ROW_H,
-    { a: d.mood === 'fertig' ? GREEN : d.mood === 'fehler' ? RED : color },
+    { a: d.mood === 'done' ? GREEN : d.mood === 'failed' ? RED : color },
     `${slab(W, ROW_H, { left: false })}<g transform="translate(0 ${TILE_Y})">${
-      d.mood === 'schläft'
+      d.mood === 'asleep'
         ? `${text(0, 22, fit(d.name, 13, w * 0.95), { size: 13, weight: 600, cls: 'a' })}${text(0, 39, fit([d.doing, d.clock].filter(Boolean).join(' · '), 12, w), { size: 12, cls: 's' })}`
         : `${text(0, 11, fit(name, 13, nameRoom), { size: 13, weight: 600, cls: 'a' })}${d.ticks === undefined ? text(w, 11, d.clock, { size: 12, cls: 'm', end: true }) : ticking(w, 11, d.ticks, { size: 12, cls: 'm', end: true })}
 ${text(0, 26, fit(d.doing, 12.5, w), { size: 12.5 })}
-${text(0, 41, fit(rest, 11.5, w), { size: 11.5, weight: 600, cls: isBusy(d) && d.mood !== 'fragt' ? 's' : 'a' })}${note ? text(w, 41, note, { size: 11, cls: 'm', end: true }) : ''}
+${text(0, 41, fit(rest, 11.5, w), { size: 11.5, weight: 600, cls: isBusy(d) && d.mood !== 'asking' ? 's' : 'a' })}${note ? text(w, 41, note, { size: 11, cls: 'm', end: true }) : ''}
 <rect class="tr" y="47" width="${w}" height="5" rx="2.500"/>${bar}`
     }</g>`,
   )
@@ -50,7 +49,7 @@ export const itemSvg = (W: number, { title, state, right = '' }: { title: string
     W,
     ITEM_H,
     { ok: GREEN, bad: RED },
-    `${slab(W, ITEM_H)}${link.up ? rail(0, cy - 9) : ''}${link.down ? rail(cy + 9, ITEM_H) : ''}${station(state === 'fertig' ? 'ok' : state === 'fehler' ? 'bad' : 'to', cy)}
+    `${slab(W, ITEM_H)}${link.up ? rail(0, cy - 9) : ''}${link.down ? rail(cy + 9, ITEM_H) : ''}${station(state === 'done' ? 'ok' : state === 'failed' ? 'bad' : 'to', cy)}
 ${text(TEXT_X, cy + 4.5, fit(title, 13, W - PAD - TEXT_X - (right ? widthOf(right, 12) + 10 : 0)), { size: 13, cls: 's' })}${right ? text(W - PAD, cy + 4.5, right, { size: 12, cls: 'm', end: true }) : ''}`,
   )
 }
@@ -123,4 +122,4 @@ export const ideaSvg = (W: number, idea: { text: string; from: string; isPicked:
 }
 
 export const rowAlt = (d: Row): string =>
-  [`${d.name}: ${d.doing}`, d.note, isBusy(d) && d.mood !== 'fragt' && restText(d.rest)].filter(Boolean).join('. ')
+  [`${d.name}: ${d.doing}`, d.note, isBusy(d) && d.mood !== 'asking' && restText(d.rest)].filter(Boolean).join('. ')

@@ -39,7 +39,7 @@ check 'so is one in another worktree of the repository' "$(of CODEX 2)" 1
 check 'the worktree is named where it is not the own one' "$(grep '^CODEX' <<<"$out" | cut -f3 | sort -u | paste -sd,)" ',fix & me'
 check 'one of another project is not' "$(of CODEX 3)" 0
 check 'of one that was over before, only what is new' "$(of CODEX 4)" 1
-check 'the end is told of those that are gone, and of no other' "$(of ENDE 1)$(of ENDE 2)$(of ENDE 5)" 110
+check 'the end is told of those that are gone, and of no other' "$(of END 1)$(of END 2)$(of END 5)" 110
 check 'what a command printed is left out' "$(grep -c '"aggregated_output":"","exit_code":0' <<<"$out")" 1
 check 'each record is JSON' "$(grep '^CODEX' <<<"$out" | cut -f4 | python3 -c 'import json,sys; print(sum(1 for l in sys.stdin if json.loads(l)))')" 6
 exit $fails

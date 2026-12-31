@@ -26,7 +26,7 @@ for (const term of ['xterm-kitty', 'xterm-256color'])
         return { value: { code: 0, signal: null } }
       }
       started = JSON.stringify(e)
-      yield { stream: 'stdout', text: `BILD\t/game/new.png\t2000\t1600\t800\t${png}\nBILD\t/game/old.png\t1000\t1600\t800\t${png}\nLISTE\t/game/new.png|2000\t/game/old.png|1000\n` }
+      yield { stream: 'stdout', text: `PICTURE\t/game/new.png\t2000\t1600\t800\t${png}\nPICTURE\t/game/old.png\t1000\t1600\t800\t${png}\nLIST\t/game/new.png|2000\t/game/old.png|1000\n` }
       return { value: { code: 0, signal: null } }
     } as any)
     await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
@@ -36,9 +36,9 @@ for (const term of ['xterm-kitty', 'xterm-256color'])
     const ui = await ($ as any).ui.mount({ ...PANEL, surface: 'terminal' })
     const drawn = async () => JSON.stringify(await ui.drawn())
     if (term === 'xterm-256color') {
-      expect(await drawn()).toContain('Nutzungslimit')
+      expect(await drawn()).toContain('Usage limits')
       expect(await drawn()).not.toContain('"Image"')
-      expect(await drawn()).toContain('"Codex"," · ","1 aktiv"')
+      expect(await drawn()).toContain('"Codex"," · ","1 at work"')
       expect(await drawn()).toContain('Fix the form')
       expect(await drawn()).toContain('worktree login-form')
       expect(made.length).toBe(0)
@@ -52,9 +52,9 @@ for (const term of ['xterm-kitty', 'xterm-256color'])
       const wide = [...JSON.stringify(row).matchAll(/"columns":(\d+)/g)].reduce((n, m) => n + Number(m[1]), 0)
       expect(wide + row.children.length).toBe(45)
     }
-    expect(await drawn()).toContain('Bild 1 von 2')
+    expect(await drawn()).toContain('Picture 1 of 2')
     await ui.press({ key: 'photo-older' })
-    expect(await drawn()).toContain('Bild 2 von 2')
+    expect(await drawn()).toContain('Picture 2 of 2')
     await ui.press({ key: 'photo-open' })
     expect(opened).toContain('/game/old.png')
 
@@ -62,10 +62,10 @@ for (const term of ['xterm-kitty', 'xterm-256color'])
     const before = made.length
     await ui.drawn()
     expect(made.length).toBe(before)
-    await ui.press({ key: 'look-chef' })
-    expect(await drawn()).toContain('Kein Auftragstext bekannt.')
+    await ui.press({ key: 'look-lead' })
+    expect(await drawn()).toContain('No task text known.')
     // Codex has a card of its own, with its logo; Clawd stays with Claude.
-    expect(await drawn()).toContain('Codex: 1 aktiv')
+    expect(await drawn()).toContain('Codex: 1 at work')
     await ui.press({ key: 'look-codex-s1' })
     expect(await drawn()).toContain('Fix the form')
     expect(made.some(x => x.includes('id%3D%22codex%22'))).toBe(true)

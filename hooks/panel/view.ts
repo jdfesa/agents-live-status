@@ -9,7 +9,6 @@ import { othersNow } from '../codex'
 import { isBookkeeping, modelName } from '../draw'
 import type { Pair } from '../draw'
 import { typicalNow } from '../durations'
-import { tr } from '../lang'
 import { forecastOf, isUsing, limitRows } from '../limits'
 import { PROGRAMS } from '../programs'
 import { roadmapNow, waitingIn } from '../roadmap'
@@ -18,23 +17,23 @@ import { suggestionsNow } from '../suggestions'
 import { chosenNow } from './choices'
 
 export const CALL_MARK: Record<Call['state'], [string, string]> = {
-  läuft: ['●', '#D97757'],
+  running: ['●', '#D97757'],
   ok: ['✓', '#5fbf8f'],
-  fehler: ['✗', '#D0453F'],
-  abgelehnt: ['⊘', '#e5a50a'],
+  failed: ['✗', '#D0453F'],
+  denied: ['⊘', '#e5a50a'],
 }
 
 const countOf = (crew: Row[], work: Work): string => {
-  const waiting = crew.filter(d => d.mood === 'fragt').length
+  const waiting = crew.filter(d => d.mood === 'asking').length
   const atWork = crew.filter(isBusy).length - waiting
   const finished = work.bar.filter(x => x === 'ok').length
   const open = work.next.length
   return [
-    atWork > 0 && `${atWork} ${tr('at work', 'aktiv')}`,
-    waiting > 0 && `${waiting} ${tr('waiting', waiting === 1 ? 'wartet' : 'warten')}`,
-    finished > 0 && `${finished} ${tr('done', 'fertig')}`,
-    open > 0 && `${open} ${tr('open', 'offen')}`,
-  ].filter(Boolean).join(' · ') || tr('nobody at work', 'niemand aktiv')
+    atWork > 0 && `${atWork} at work`,
+    waiting > 0 && `${waiting} waiting`,
+    finished > 0 && `${finished} done`,
+    open > 0 && `${open} open`,
+  ].filter(Boolean).join(' · ') || 'nobody at work'
 }
 
 /** Another program at work here: it has a card of its own. */
@@ -51,10 +50,10 @@ export async function viewOf($: EngineInterface, step: number) {
   const clock = await clockNow($)
   const at = Math.max(Math.floor(clock / step) * step, status.turnStartedAt)
 
-  const running = calls.filter(c => c.state === 'läuft').reverse()
+  const running = calls.filter(c => c.state === 'running').reverse()
   const usual = await typicalNow($)
   const crew = rowsOf(status, steps, running, own, usual, at)
-  const work = workOf(own, steps, crew[0]?.mood !== 'schläft', at)
+  const work = workOf(own, steps, crew[0]?.mood !== 'asleep', at)
   const teams = (Object.keys(PROGRAMS) as ProgramId[]).flatMap((by): Team[] => {
     const team = other.agents.filter(a => a.by === by)
     if (!team.length) return []
@@ -72,7 +71,7 @@ export async function viewOf($: EngineInterface, step: number) {
     using: isUsing(status, own),
     crew, work, teams,
     count: countOf(crew, work),
-    title: teams.length ? 'Claude' : tr('Agents', 'Agenten'),
+    title: teams.length ? 'Claude' : 'Agents',
     chosen: await chosenNow($),
     way, asks: waitingIn(way),
     ideas: await suggestionsNow($),
@@ -83,17 +82,17 @@ export type View = Awaited<ReturnType<typeof viewOf>>
 
 /** What a click on a figure tells: what it was asked, and what it did last. */
 export const aboutOf = ({ status, agents, calls, model }: View, id: string) => {
-  const isMain = id === 'chef'
+  const isMain = id === 'lead'
   const agent = agents.find(a => a.id === id)
   const own = calls.filter(c => (isMain ? c.agentId === undefined : c.agentId === id))
   return {
     // Only a conversation of Claude's own can be opened here.
     canView: !isMain && !agent?.by,
-    task: (isMain ? status.prompt : agent?.task) || tr('No task text known.', 'Kein Auftragstext bekannt.'),
+    task: (isMain ? status.prompt : agent?.task) || 'No task text known.',
     model: modelName(isMain ? model : (agent?.model ?? '')),
-    count: `${isMain ? status.calls : own.length} ${tr('calls', 'Aufrufe')}`,
+    count: `${isMain ? status.calls : own.length} calls`,
     worktree: agent?.worktree && `worktree ${agent.worktree}`,
-    report: agent?.report && `${tr('Result', 'Ergebnis')}: ${agent.report}`,
+    report: agent?.report && `Result: ${agent.report}`,
     last: own.slice(-3).reverse(),
   }
 }

@@ -1,6 +1,6 @@
 # Claude Live Status
 
-A side panel for Claude Code that shows who is working, on what, and how long it will take. In English and German. [Deutsche Anleitung](README.de.md)
+A side panel for Claude Code that shows who is working, on what, and how long it will take.
 
 ![The panel with Claude alone, and with Claude and Codex at work together](images/live-status.png)
 
@@ -36,8 +36,9 @@ In the desktop app: **+** next to the prompt box → **Plugins** → **Add marke
 
 If you have the original installed, remove it first, since both go by the same name: `claude plugin marketplace remove claude-live-status`.
 
-## What's new in 1.13.0
+## What's new in 1.14.0
 
+- Everything is in English: the panel, the manual and the code.
 - On Linux, Codex sessions at work in the project have a card of their own.
 - An agent that works in a git worktree of its own shows which one.
 - On Linux, kitty and Ghostty show the panel with the cards of the desktop app, the project's pictures among them, and the tone is heard.
@@ -74,7 +75,6 @@ The two small arrows at the top right of each card move it up or down. The order
 | Command | What it does |
 |---|---|
 | `/live-status` | shows or hides the panel; `/reload-plugins` brings it back too |
-| `/live-status en`, `de`, `auto` | sets the language |
 | `/live-status reset` | puts the cards back in their first order |
 
 ## Your road map

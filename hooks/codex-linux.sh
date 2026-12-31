@@ -1,6 +1,6 @@
 # Follows what Codex does in this project, from the records it keeps of its sessions, and hands on what the panel shows:
 #   CODEX <tab> session <tab> its worktree, where that is not the project's own <tab> one record as JSON
-#   ENDE <tab> session          once the program behind it is gone, whether it said so or not
+#   END <tab> session          once the program behind it is gone, whether it said so or not
 # A session belongs to the project where its folder is within it, or is another worktree of the same repository.
 # Only reads. Runs until the panel ends it, or until the program that started it is gone.
 # Usage: bash codex-linux.sh <folder> [rounds]
@@ -57,7 +57,7 @@ for (( round = 1; ; round++ )); do
       upto[$id]=$size
       alive[$id]=yes
     elif [[ ${alive[$id]} == yes ]] && ! is_alive "$id"; then
-      printf 'ENDE\t%s\n' "$id" || exit 0
+      printf 'END\t%s\n' "$id" || exit 0
       alive[$id]=no
     fi
   done < <(find "$home/sessions" -name 'rollout-*.jsonl' -mmin -180 2>/dev/null)

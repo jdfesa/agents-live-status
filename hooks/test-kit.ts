@@ -9,7 +9,7 @@ export const PANEL = {
   component: 'Pane',
   requestId: 'live-status',
   props: {
-    title: 'Live-Status',
+    title: 'Live status',
     isFocused: false,
     bodyColumns: 45,
     placement: 'dock',
@@ -28,8 +28,7 @@ export const engine = (
   panes?: { id: string }[],
 ) => {
   if (panes) on('ui.panes', () => ({ value: [...panes] }))
-  // The tests read German unless one says otherwise, whatever the computer speaks.
-  store.language ??= 'de'
+  // The tests read English unless one says otherwise, whatever the computer speaks.
   on('clock.every', () => ({ value: undefined }))
   on('clock.now', () => ({ value: clock.at }))
   on('store.get', (_: unknown, e: { key: string }) => ({ value: store[e.key] }))
@@ -62,7 +61,7 @@ export const shown = async ($: any, surface: string): Promise<string> => {
 
 // An agent's life, raised one event at a time as the engine does.
 export const withAgents = (on: any, clock: { at: number }) => {
-  const store: Record<string, unknown> = { 'session:alt': {} }
+  const store: Record<string, unknown> = { 'session:old': {} }
   const spawned: string[] = []
   const filled: any[] = []
   engine(on, undefined, undefined, clock, store)
@@ -82,7 +81,7 @@ export const withAgents = (on: any, clock: { at: number }) => {
 }
 
 export const spawn = ($: any, description: string, subagentType: string, more = {}) =>
-  $.agent.spawn({ prompt: 'Aufgabe', description, subagentType, ...more })
+  $.agent.spawn({ prompt: 'Task', description, subagentType, ...more })
 
 /** Lets what runs in the background come to its end. */
 export const settle = (ms = 20): Promise<unknown> => new Promise(done => setTimeout(done, ms))

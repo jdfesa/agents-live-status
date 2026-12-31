@@ -1,6 +1,5 @@
 // The panel's place beside the conversation: when it opens by itself, and whether it is to be seen.
 import type { EngineInterface } from 'claude-code'
-import { tr } from './lang'
 
 export const PANE = 'live-status'
 
@@ -17,7 +16,7 @@ export const noteRoom = (isBeside: boolean): void => {
 }
 
 export async function showPane($: EngineInterface): Promise<{ isPlaced: boolean }> {
-  return $.ui.open({ id: PANE, title: tr('Live status', 'Live-Status') })
+  return $.ui.open({ id: PANE, title: 'Live status' })
 }
 
 // Opens the panel by itself once a session, and once more after each reload. A session can start before its window is

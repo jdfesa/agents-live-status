@@ -1,7 +1,7 @@
 # The Mac's photo.ps1: finds the newest pictures of the project and writes each, made small, as one line of output:
-#   BILD <tab> path <tab> time in ms <tab> width <tab> height <tab> JPEG as base64
+#   PICTURE <tab> path <tab> time in ms <tab> width <tab> height <tab> JPEG as base64
 # and then, whenever it changed, which ones there are, the newest first:
-#   LISTE <tab> path|time <tab> path|time ...
+#   LIST <tab> path|time <tab> path|time ...
 # Runs until the panel ends it, or until the program that started it is gone.
 # Usage: zsh -f photo.sh <folder> [once]
 emulate -L zsh
@@ -77,7 +77,7 @@ while true; do
         1) continue ;;
         2) material[$key]=1; continue ;;
       esac
-      print -r -- "BILD"$'\t'"$file"$'\t'"$ms"$'\t'"$w"$'\t'"$h"$'\t'"$data" || exit 0
+      print -r -- "PICTURE"$'\t'"$file"$'\t'"$ms"$'\t'"$w"$'\t'"$h"$'\t'"$data" || exit 0
       sent[$key]=1
       (( fresh++ ))
     fi
@@ -85,7 +85,7 @@ while true; do
   done
   now=${(pj:\t:)list}
   if [[ $now != $told ]]; then
-    print -r -- "LISTE"$'\t'"$now" || exit 0
+    print -r -- "LIST"$'\t'"$now" || exit 0
     told=$now
     for old in ${(k)sent}; do
       (( ${list[(Ie)$old]} )) || unset "sent[$old]"

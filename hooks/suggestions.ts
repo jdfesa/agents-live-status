@@ -4,7 +4,6 @@ import type { EngineInterface } from 'claude-code'
 import type { Agent, Suggestion } from '../types'
 import { suggestionsIn } from './agents/progress'
 import { nameOfAgent } from './agents/roles'
-import { tr } from './lang'
 import { isPaneShown } from './pane'
 import { short } from './words'
 
@@ -19,14 +18,11 @@ export async function collect($: EngineInterface, agent: Agent, answer: string):
   const fresh: Suggestion[] = suggestionsIn(answer)
     .map(s => short(s, 400))
     .filter((s, i, all) => all.indexOf(s) === i && !known.some(k => k.text === s))
-    .map((s, i) => ({ id: `${agent.id}-${agent.startedAt}-${i}`, text: s, from: `${nameOfAgent(agent)} · ${agent.description}`, role: agent.role ?? 'allround', isPicked: false }))
+    .map((s, i) => ({ id: `${agent.id}-${agent.startedAt}-${i}`, text: s, from: `${nameOfAgent(agent)} · ${agent.description}`, role: agent.role ?? 'general', isPicked: false }))
   if (!fresh.length) return
   await update($, suggestions, list => [...list, ...fresh].slice(-12))
   if (!(await isPaneShown($))) $.ui.toast(
-    tr(
-      `${fresh.length === 1 ? 'A suggestion' : `${fresh.length} suggestions`} from ${nameOfAgent(agent)}: /live-status shows them.`,
-      `${fresh.length === 1 ? 'Ein Vorschlag' : `${fresh.length} Vorschläge`} von ${nameOfAgent(agent)}: /live-status zeigt sie.`,
-    ),
+    `${fresh.length === 1 ? 'A suggestion' : `${fresh.length} suggestions`} from ${nameOfAgent(agent)}: /live-status shows them.`,
   )
 }
 
@@ -43,7 +39,7 @@ export async function putInPrompt($: EngineInterface, ask: string, note = ''): P
   const { text: draft } = await $.prompt.read()
   if (draft.includes(ask)) return true
   const { isFilled } = await $.prompt.fill({ text: draft.trim() ? `\n\n${ask}` : ask, mode: draft.trim() ? 'append' : 'replace' })
-  if (!isFilled) $.ui.toast(`${tr('The prompt box cannot be reached right now.', 'Das Eingabefeld ist gerade nicht erreichbar.')}${note}`)
+  if (!isFilled) $.ui.toast(`The prompt box cannot be reached right now.${note}`)
   return isFilled
 }
 
@@ -53,9 +49,9 @@ export async function takePicked($: EngineInterface): Promise<void> {
   if (!picked.length) return
   const ask =
     picked.length === 1
-      ? `${tr('Please carry out this suggestion:', 'Bitte setze diesen Vorschlag um:')} ${picked[0]!.text}`
-      : `${tr('Please carry out these suggestions:', 'Bitte setze diese Vorschläge um:')}\n${picked.map(s => `- ${s.text}`).join('\n')}`
-  if (!(await putInPrompt($, ask, tr(' Your choice stays.', ' Deine Auswahl bleibt stehen.')))) return
+      ? `Please carry out this suggestion: ${picked[0]!.text}`
+      : `Please carry out these suggestions:\n${picked.map(s => `- ${s.text}`).join('\n')}`
+  if (!(await putInPrompt($, ask, ' Your choice stays.'))) return
   const taken = new Set(picked.map(s => s.id))
   await update($, suggestions, list => list.filter(s => !taken.has(s.id)))
 }

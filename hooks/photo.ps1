@@ -1,7 +1,7 @@
 # Finds the newest pictures of the project and writes each, made small, as one line of output:
-#   BILD <tab> path <tab> time in ms <tab> width <tab> height <tab> JPEG as base64
+#   PICTURE <tab> path <tab> time in ms <tab> width <tab> height <tab> JPEG as base64
 # and then, whenever it changed, which ones there are, the newest first:
-#   LISTE <tab> path|time <tab> path|time ...
+#   LIST <tab> path|time <tab> path|time ...
 # Runs until the panel ends it, or until the program that started it is gone.
 param([string]$Root, [int]$Wide = 800, [int]$Every = 5, [int]$Keep = 12, [switch]$Once)
 $ErrorActionPreference = 'Stop'
@@ -76,7 +76,7 @@ while ($true) {
             # Still being written: the next round takes it.
             try { $small = Read-Small $file } catch { if ($Once) { throw }; continue }
             if (-not $small) { $material[$key] = 1; continue }
-            [Console]::Out.WriteLine(('BILD', $file.FullName, $ms, $small.W, $small.H, $small.Data) -join "`t")
+            [Console]::Out.WriteLine(('PICTURE', $file.FullName, $ms, $small.W, $small.H, $small.Data) -join "`t")
             $sent[$key] = 1
             $fresh++
         }
@@ -84,7 +84,7 @@ while ($true) {
     }
     $now = $list -join "`t"
     if ($now -ne $told) {
-        [Console]::Out.WriteLine("LISTE`t$now")
+        [Console]::Out.WriteLine("LIST`t$now")
         $told = $now
         foreach ($old in @($sent.Keys)) { if ($list -notcontains $old) { $sent.Remove($old) } }
     }

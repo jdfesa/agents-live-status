@@ -4,10 +4,8 @@ import type { Item, Row } from '../../types'
 import { FIGURE_W, ROW_H, figureSvg, logoSvg } from '../agents/figures'
 import type { Link } from '../agents/figures'
 import { roleName } from '../agents/roles'
-import { stateText } from '../agents/rows'
 import type { Table } from '../cells'
 import { nameOf, time } from '../draw'
-import { tr } from '../lang'
 import { PROGRAMS } from '../programs'
 import { choose, viewAgent } from './choices'
 import { ITEM_H, PILL_H, itemSvg, noteSvg, pillSvg, rowAlt, rowSvg } from './pieces'
@@ -20,7 +18,7 @@ export type Card = { height: number; draw: () => RenderChildren }
 /** Where a line stands on the track through its card. */
 export type LinkAt = (i: number) => Link
 
-const VIEW = (): string => tr('View conversation', 'Gespräch ansehen')
+const VIEW = (): string => 'View conversation'
 
 const noteOf = (W: number, view: View, id: string, link: Link) => {
   const { canView, task, model, count, worktree, report, last } = aboutOf(view, id)
@@ -31,7 +29,7 @@ const noteOf = (W: number, view: View, id: string, link: Link) => {
     ...last.map(
       (c): Line => ({
         text: [`${CALL_MARK[c.state][0]} ${nameOf(c.tool)}`, c.detail, c.endedAt !== undefined && time(c.endedAt - c.startedAt)].filter(Boolean).join(' · '),
-        look: ({ läuft: 'now', ok: 'dim', fehler: 'bad', abgelehnt: 'wait' } as const)[c.state],
+        look: ({ running: 'now', ok: 'dim', failed: 'bad', denied: 'wait' } as const)[c.state],
       }),
     ),
   ]
@@ -66,7 +64,7 @@ export function drawBehind($: EngineInterface, ui: Table, W: number, view: View,
   const { Svg, Box, Button } = ui
   return behind.map((x, i) => {
     const link = linkAt(i)
-    const line = <Svg source={itemSvg(W, { ...x, right: x.clock }, link)} alt={`${x.title}: ${stateText(x.state)}`} width={W} height={ITEM_H} />
+    const line = <Svg source={itemSvg(W, { ...x, right: x.clock }, link)} alt={`${x.title}: ${x.state}`} width={W} height={ITEM_H} />
     const { agentId } = x
     return (
       <Box key={`item-${x.id}`} flexDirection="column">

@@ -1,7 +1,7 @@
 # Linux's photo.sh: finds the newest pictures of the project and writes each, made small, as one line of output:
-#   BILD <tab> path <tab> time in ms <tab> width <tab> height <tab> PNG as base64
+#   PICTURE <tab> path <tab> time in ms <tab> width <tab> height <tab> PNG as base64
 # and then, whenever it changed, which ones there are, the newest first:
-#   LISTE <tab> path|time <tab> path|time ...
+#   LIST <tab> path|time <tab> path|time ...
 # A PNG, since a terminal draws nothing else. Needs ImageMagick, 7 or 6; without it there are no pictures.
 # Runs until the panel ends it, or until the program that started it is gone.
 # Usage: bash photo-linux.sh <folder> [once]
@@ -69,7 +69,7 @@ while :; do
       # A few each round: many new ones at once must not hold up the computer.
       (( fresh >= 4 )) && continue
       read_small "$file" || { material[$key]=1; continue; }
-      printf 'BILD\t%s\t%s\t%s\t%s\t%s\n' "$file" "$ms" "$w" "$h" "$data" || exit 0
+      printf 'PICTURE\t%s\t%s\t%s\t%s\t%s\n' "$file" "$ms" "$w" "$h" "$data" || exit 0
       sent[$key]=1
       (( ++fresh ))
     fi
@@ -77,7 +77,7 @@ while :; do
   done < <(find "$root" -mindepth 1 \( -type d \( "${pruned[@]}" \) -prune \) -o \( -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \) -printf '%T@\t%p\0' \) 2>/dev/null | sort -zrn)
   now=$(IFS=$'\t'; printf %s "${list[*]}")
   if [[ $now != "$told" ]]; then
-    printf 'LISTE\t%s\n' "$now" || exit 0
+    printf 'LIST\t%s\n' "$now" || exit 0
     told=$now
     # The panel forgets what is not listed: that is sent again, should it come back.
     sent=()

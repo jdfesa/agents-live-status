@@ -1,14 +1,13 @@
 // What an agent says of itself, and how long it still needs. Pure functions.
 import type { Agent, Row, Status, Step } from '../../types'
-import { tr } from '../lang'
 
 /** Added to a subagent's task, so that the panel has something to show. */
 export const brief = (): string => `
 
 ---
 (Added by the user's own live-status panel, which shows them your progress.)
-- In the text before your first tool call, and again whenever you are clearly further along, write one line of its own: STATUS: <percent done> % | <what you are doing now, at most 8 words, in ${tr('English', 'German')}>
-- If you end up with concrete, optional next steps the user might want, put at most 3 at the very end of your final report, however you hand it in, each on a line of its own: ${tr('SUGGESTION', 'VORSCHLAG')}: <one self-contained sentence in ${tr('English', 'German')}, worded as an instruction, not a question>. Leave them out if you have none.
+- In the text before your first tool call, and again whenever you are clearly further along, write one line of its own: STATUS: <percent done> % | <what you are doing now, at most 8 words, in English>
+- If you end up with concrete, optional next steps the user might want, put at most 3 at the very end of your final report, however you hand it in, each on a line of its own: SUGGESTION: <one self-contained sentence in English, worded as an instruction, not a question>. Leave them out if you have none.
 - Leave all of these lines out where your task asks for a fixed output format. They change nothing else about your task.`
 
 /** The newest progress line in what an agent wrote so far. */
@@ -18,8 +17,8 @@ export const progressIn = (said: string): { percent: number; doing: string } | u
   return { percent: Math.max(0, Math.min(99, Number(last[1]))), doing: (last[2] ?? '').replace(/[*`]+/g, '').trim() }
 }
 
-// `SUGGESTION:` or `VORSCHLAG:`, and what an agent makes of it in its own words: `Verbesserungsvorschlag 1:`.
-const SUGGESTS = /^[^\p{L}\n]*(?:\p{L}*VORSCHLAG|(?:improvement )?SUGGESTION)(?:[ \t]*\d+)?[*`]*[ \t]*:/iu
+// `SUGGESTION:`, and what an agent makes of it in its own words: `Improvement suggestion 1:`.
+const SUGGESTS = /^[^\p{L}\n]*(?:improvement )?SUGGESTION(?:[ \t]*\d+)?[*`]*[ \t]*:/iu
 
 /** The first sentence of a report that says something: no heading, no progress line. */
 export const reportIn = (answer: string): string =>
@@ -68,10 +67,10 @@ export const restOfPlan = (s: Status, steps: Step[], now: number): Rest => {
 }
 
 export const restText = ({ ms }: Rest): string => {
-  if (ms === undefined) return tr('time left unknown', 'Restzeit noch offen')
-  if (ms <= 0) return tr('takes longer than estimated', 'dauert länger als geschätzt')
-  if (ms < 10_000) return tr('almost done', 'gleich fertig')
+  if (ms === undefined) return 'time left unknown'
+  if (ms <= 0) return 'takes longer than estimated'
+  if (ms < 10_000) return 'almost done'
   const about =
-    ms < 90_000 ? `${Math.round(ms / 10_000) * 10} s` : ms < 5_400_000 ? `${Math.round(ms / 60_000)} ${tr('min', 'Min.')}` : `${Math.round(ms / 3_600_000)} ${tr('h', 'Std.')}`
-  return tr(`≈ ${about} left`, `noch ≈ ${about}`)
+    ms < 90_000 ? `${Math.round(ms / 10_000) * 10} s` : ms < 5_400_000 ? `${Math.round(ms / 60_000)} min` : `${Math.round(ms / 3_600_000)} h`
+  return `≈ ${about} left`
 }

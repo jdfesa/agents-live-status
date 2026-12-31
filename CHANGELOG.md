@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.0 (2026-12-31)
+
+- **Changed:** the panel, the manual and the code are in English alone. `/live-status en`, `de` and `auto` are gone, and so are the German keys and file name of the road map: write `docs/roadmap.json` with `phases`, `name`, `state`, `hours` and `steps`.
+
 ## 1.13.0 (2026-12-31)
 
 - **New (Linux):** Codex sessions at work in the project, or in another worktree of its repository, have a card of their own with the Codex logo: their task, what they do and the time left. The panel only reads the records Codex keeps in `~/.codex`.

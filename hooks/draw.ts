@@ -2,20 +2,18 @@
 // A running clock goes on by itself (`ticking`), so nothing is redrawn for it. Every other animation lasts
 // one second (or divides it), so that a redraw restarts it nearly in phase.
 import type { Phase } from '../types'
-import { tr } from './lang'
-import type { Both } from './lang'
 
 export type Pair = readonly [light: string, dark: string]
 
 const FONT = "'Segoe UI Variable Text','Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif"
 
 export const PHASE_COLOR: Record<Phase, Pair> = {
-  bereit: ['#1f8a5b', '#5fcb98'],
-  wartet: ['#6a5fd8', '#aba4ff'],
-  denkt: ['#6a5fd8', '#aba4ff'],
-  schreibt: ['#2472c8', '#74b3f2'],
+  ready: ['#1f8a5b', '#5fcb98'],
+  waiting: ['#6a5fd8', '#aba4ff'],
+  thinking: ['#6a5fd8', '#aba4ff'],
+  writing: ['#2472c8', '#74b3f2'],
   tool: ['#c4572f', '#f0906b'],
-  freigabe: ['#a36500', '#f2bc4b'],
+  approval: ['#a36500', '#f2bc4b'],
 }
 export const GREEN: Pair = ['#1f8a5b', '#5fcb98']
 export const RED: Pair = ['#c03631', '#f58a84']
@@ -23,38 +21,38 @@ export const AMBER: Pair = ['#a36500', '#f2bc4b']
 
 export const CLAY: Pair = PHASE_COLOR.tool
 
-const LABEL: Record<Phase, Both> = {
-  bereit: ['Ready', 'Bereit'],
-  wartet: ['Waiting for the model', 'Wartet auf das Modell'],
-  denkt: ['Thinking', 'Denkt nach'],
-  schreibt: ['Writing the answer', 'Schreibt Antwort'],
-  tool: ['Working', 'Arbeitet'],
-  freigabe: ['Approval needed', 'Freigabe nötig'],
+const LABEL: Record<Phase, string> = {
+  ready: 'Ready',
+  waiting: 'Waiting for the model',
+  thinking: 'Thinking',
+  writing: 'Writing the answer',
+  tool: 'Working',
+  approval: 'Approval needed',
 }
-export const labelOf = (phase: Phase): string => tr(...LABEL[phase])
+export const labelOf = (phase: Phase): string => LABEL[phase]
 
-const TOOLS: Record<string, Both> = {
-  Read: ['Reads', 'Liest'],
-  Write: ['Writes', 'Schreibt'],
-  Edit: ['Edits', 'Bearbeitet'],
-  NotebookEdit: ['Edits', 'Bearbeitet'],
-  Bash: ['Command', 'Befehl'],
-  PowerShell: ['Command', 'Befehl'],
-  Grep: ['Searches', 'Durchsucht'],
-  Glob: ['Looks for files', 'Sucht Dateien'],
-  ToolSearch: ['Loads tools', 'Lädt Werkzeuge'],
-  WebFetch: ['Web page', 'Webseite'],
-  WebSearch: ['Web search', 'Websuche'],
-  Agent: ['Subagent', 'Subagent'],
-  Skill: ['Skill', 'Skill'],
-  AskUserQuestion: ['Question for you', 'Frage an dich'],
-  SubagentHandback: ['Hands in the report', 'Gibt den Bericht ab'],
+const TOOLS: Record<string, string> = {
+  Read: 'Reads',
+  Write: 'Writes',
+  Edit: 'Edits',
+  NotebookEdit: 'Edits',
+  Bash: 'Command',
+  PowerShell: 'Command',
+  Grep: 'Searches',
+  Glob: 'Looks for files',
+  ToolSearch: 'Loads tools',
+  WebFetch: 'Web page',
+  WebSearch: 'Web search',
+  Agent: 'Subagent',
+  Skill: 'Skill',
+  AskUserQuestion: 'Question for you',
+  SubagentHandback: 'Hands in the report',
 }
 
 /** What a tool is called on screen. */
 export const nameOf = (tool: string): string => {
   const known = TOOLS[tool]
-  if (known) return tr(...known)
+  if (known) return known
   const mcp = /^mcp__(.+?)__(.+)$/.exec(tool)
   if (!mcp) return tool
   const server = (mcp[1] ?? '').replace(/^claude[-_]/i, '').replace(/[-_]+/g, ' ')
@@ -90,7 +88,7 @@ const xml = (s: string): string =>
 
 // Rough advance of system UI text, in em.
 const charEm = (ch: string): number =>
-  (ch.codePointAt(0) ?? 0) > 0x2e7f ? 1.05 : /[\s.,:;'|!iljtfrI()[\]/\\]/.test(ch) ? 0.34 : /[A-ZÄÖÜmw@%_]/.test(ch) ? 0.74 : 0.56
+  (ch.codePointAt(0) ?? 0) > 0x2e7f ? 1.05 : /[\s.,:;'|!iljtfrI()[\]/\\]/.test(ch) ? 0.34 : /[A-Zmw@%_]/.test(ch) ? 0.74 : 0.56
 export const widthOf = (s: string, size: number): number => [...s].reduce((w, ch) => w + charEm(ch) * size, 0)
 
 export const fit = (s: string, size: number, max: number): string => {

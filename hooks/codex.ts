@@ -38,12 +38,12 @@ const callIn = (item: any): { tool: string; detail: string } | null => {
 /** What is known once one more line of the child is heard. */
 export const heard = (known: Others, said: string, now: number): Others => {
   const [mark, session, worktree, json] = said.split('\t')
-  if (!session || (mark !== 'CODEX' && mark !== 'ENDE')) return known
+  if (!session || (mark !== 'CODEX' && mark !== 'END')) return known
   const id = `codex-${session}`
   const old = known.agents.find(a => a.id === id)
   const change = (next: Partial<Agent>): Others => ({ ...known, agents: known.agents.map(a => (a.id === id ? { ...a, ...next } : a)) })
   // Gone without a word: it was broken off.
-  if (mark === 'ENDE') return old?.state === 'läuft' ? change({ state: 'fehler', endedAt: now }) : known
+  if (mark === 'END') return old?.state === 'running' ? change({ state: 'failed', endedAt: now }) : known
   let record: any
   try {
     record = JSON.parse(json ?? '')
@@ -54,7 +54,7 @@ export const heard = (known: Others, said: string, now: number): Others => {
   const at = Date.parse(record?.timestamp) || now
   if (payload?.type === 'task_started') {
     const { endedAt: _ended, doing: _doing, report: _report, ...before }: Partial<Agent> = old ?? {}
-    const agent: Agent = { description: '', model: '', ...before, ...(worktree && { worktree }), id, by: 'codex', type: 'codex', startedAt: at, state: 'läuft', last: '' }
+    const agent: Agent = { description: '', model: '', ...before, ...(worktree && { worktree }), id, by: 'codex', type: 'codex', startedAt: at, state: 'running', last: '' }
     return {
       agents: [...known.agents.filter(a => a.id !== id), agent].slice(-20),
       calls: known.calls.filter(c => c.agentId !== id),
@@ -62,8 +62,8 @@ export const heard = (known: Others, said: string, now: number): Others => {
   }
   if (!old) return known
   if (record?.type === 'turn_context') return change({ model: line(payload?.model, 40) })
-  if (payload?.type === 'turn_aborted') return change({ state: 'fehler', endedAt: at })
-  if (payload?.type === 'task_complete') return change({ state: 'fertig', endedAt: at, report: line(reportIn(String(payload.last_agent_message ?? '')), 160) })
+  if (payload?.type === 'turn_aborted') return change({ state: 'failed', endedAt: at })
+  if (payload?.type === 'task_complete') return change({ state: 'done', endedAt: at, report: line(reportIn(String(payload.last_agent_message ?? '')), 160) })
   const item = payload?.type === 'item_completed' ? payload.item : null
   if (item?.type === 'UserMessage') {
     const task = textOf(item)
@@ -75,7 +75,7 @@ export const heard = (known: Others, said: string, now: number): Others => {
   if (!did) return known
   const ms = (item.duration?.secs ?? 0) * 1000 + (item.duration?.nanos ?? 0) / 1e6
   const isBad = item.status === 'failed' || (typeof item.exit_code === 'number' && item.exit_code !== 0)
-  const call: Call = { id: `${id}-${item.id}`, tool: did.tool, detail: line(did.detail, 90), agentId: id, startedAt: at - ms, endedAt: at, state: isBad ? 'fehler' : 'ok' }
+  const call: Call = { id: `${id}-${item.id}`, tool: did.tool, detail: line(did.detail, 90), agentId: id, startedAt: at - ms, endedAt: at, state: isBad ? 'failed' : 'ok' }
   return { ...known, calls: [...known.calls, call].slice(-400) }
 }
 
@@ -86,7 +86,7 @@ export async function othersNow($: EngineInterface): Promise<Others> {
 /** With a new task of the person's, what is over is no longer listed. */
 export async function forgetOver($: EngineInterface): Promise<void> {
   await update($, others, known => {
-    const agents = known.agents.filter(a => a.state === 'läuft')
+    const agents = known.agents.filter(a => a.state === 'running')
     return agents.length === known.agents.length ? known : { agents, calls: known.calls.filter(c => agents.some(a => a.id === c.agentId)) }
   })
 }
@@ -118,7 +118,7 @@ export async function watchCodex($: EngineInterface): Promise<void> {
         const before = (await read($, others)).agents
         await update($, others, known => lines.reduce((all, l) => heard(all, l, now), known))
         for (const a of (await read($, others)).agents)
-          if (a.state === 'fertig' && a.endedAt !== undefined && before.find(b => b.id === a.id)?.state === 'läuft') await learn($, 'codex', a.endedAt - a.startedAt)
+          if (a.state === 'done' && a.endedAt !== undefined && before.find(b => b.id === a.id)?.state === 'running') await learn($, 'codex', a.endedAt - a.startedAt)
       }
     } finally {
       if (watcher === own) watcher = null

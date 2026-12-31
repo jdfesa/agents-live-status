@@ -4,7 +4,7 @@ export type Photo = { path: string; at: number; width: number; height: number }
 /** One stretch of the project's road map, with the hours of work it is estimated at. */
 export type Stretch = {
   name: string
-  state: 'fertig' | 'läuft' | 'abnahme' | 'offen'
+  state: 'done' | 'running' | 'review' | 'open'
   hours?: [number, number]
   steps: { name: string; isDone: boolean }[]
 }
@@ -16,7 +16,7 @@ export type ProgramId = 'codex' | 'hermes' | 'antigravity'
 
 export type CardId = 'limits' | 'ask' | 'agents' | ProgramId | 'ideas' | 'photo' | 'way'
 
-export type Phase = 'bereit' | 'wartet' | 'denkt' | 'schreibt' | 'tool' | 'freigabe'
+export type Phase = 'ready' | 'waiting' | 'thinking' | 'writing' | 'tool' | 'approval'
 
 export type Call = {
   id: string
@@ -25,7 +25,7 @@ export type Call = {
   agentId?: string
   startedAt: number
   endedAt?: number
-  state: 'läuft' | 'ok' | 'fehler' | 'abgelehnt'
+  state: 'running' | 'ok' | 'failed' | 'denied'
 }
 
 export type Step = {
@@ -39,7 +39,7 @@ export type Step = {
 
 /** The subject an agent works in, which dresses its figure. */
 export type Role =
-  | 'chef' | 'suche' | 'code' | 'test' | 'plan' | 'design' | 'grafik' | 'ton' | 'text' | 'daten' | 'spiel' | 'technik' | 'allround'
+  | 'lead' | 'research' | 'code' | 'test' | 'plan' | 'design' | 'graphics' | 'sound' | 'text' | 'data' | 'game' | 'tech' | 'general'
 
 // The optional fields are absent in what an earlier version stored.
 export type Agent = {
@@ -48,7 +48,7 @@ export type Agent = {
   model: string
   startedAt: number
   endedAt?: number
-  state: 'läuft' | 'fertig' | 'fehler'
+  state: 'running' | 'done' | 'failed'
   last: string
   type?: string
   // The program it belongs to, where that is not Claude.
@@ -75,7 +75,7 @@ export type Others = { agents: Agent[]; calls: Call[] }
 /** A next step an agent proposed, for the person to pick. */
 export type Suggestion = { id: string; text: string; from: string; role: Role; isPicked: boolean }
 
-export type Mood = 'arbeitet' | 'denkt' | 'kaffee' | 'fragt' | 'fertig' | 'fehler' | 'schläft'
+export type Mood = 'working' | 'thinking' | 'coffee' | 'asking' | 'done' | 'failed' | 'asleep'
 
 /** One line of the panel: somebody at work, with what is drawn of them. */
 export type Row = {
@@ -97,7 +97,7 @@ export type Row = {
 export type Item = {
   id: string
   title: string
-  state: 'fertig' | 'fehler' | 'offen'
+  state: 'done' | 'failed' | 'open'
   clock: string
   // Set where a click has something to show.
   agentId?: string

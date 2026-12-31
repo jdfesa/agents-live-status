@@ -5,7 +5,6 @@ import { setClock, tick } from '../clock'
 import { watchCodex } from '../codex'
 import { addCommand } from '../command'
 import { loadDurations } from '../durations'
-import { loadLanguage } from '../lang'
 import { loadOrder } from '../order'
 import { mayOpenAgain, openOnce } from '../pane'
 import { apart } from '../parts'
@@ -33,7 +32,6 @@ export function lookAround($: EngineInterface): void {
 export const session = (on: On): void => {
   on('session.start', ($, e, next) => apart($, 'Panel', e, next, async pass => {
     const started = await pass(e)
-    await loadLanguage($)
     await addCommand($)
     await measure($)
     await loadDurations($)

@@ -1,8 +1,5 @@
 import { expect, test } from 'claude-code/testing'
 import { REDRAW, ticking } from './draw'
-import { setLanguage } from './lang'
-
-setLanguage('de')
 
 test('a running clock carries its own next seconds, past the next redraw, and turns them at the right moment', () => {
   const art = ticking(0, 0, 57_200, {}, clock => `vor ${clock}`)

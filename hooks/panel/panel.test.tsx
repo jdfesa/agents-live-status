@@ -7,18 +7,18 @@ test('every surface shows the limits, then the agents, with the steps to come, a
   on('tool.call', () => ({ result: {} }))
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await $.tool.call({ tool: 'Bash', command: 'ls', description: 'Dateien auflisten' })
-  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: 'Erster Schritt', status: 'completed' }, { content: 'Zweiter Schritt', status: 'pending' }] })
+  await $.tool.call({ tool: 'Bash', command: 'ls', description: 'List the files' })
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: [{ content: 'First step', status: 'completed' }, { content: 'Second step', status: 'pending' }] })
 
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile']) {
     const tree = await shown($, surface)
-    expect(tree).not.toContain('Dateien auflisten')
-    expect(tree).not.toContain('Verlauf')
+    expect(tree).not.toContain('List the files')
+    expect(tree).not.toContain('History')
     // The arrows name their card as well, after all that stands in it.
-    const said = tree.replace(/[^"]*: nach (oben|unten)/g, '')
-    const order = ['Nutzungslimit', 'Agenten', 'Erster Schritt', 'Zweiter Schritt'].map(x => said.lastIndexOf(x))
+    const said = tree.replace(/[^"]*: move (up|down)/g, '')
+    const order = ['Usage limits', 'Agents', 'First step', 'Second step'].map(x => said.lastIndexOf(x))
     expect(order.every((x, i) => x > (order[i - 1] ?? -1))).toBe(true)
-    for (const gone of ['Kontext', 'Kosten', 'Aufrufe', 'Plan']) expect(tree).not.toContain(gone)
+    for (const gone of ['Context', 'Costs', 'calls', 'Plan']) expect(tree).not.toContain(gone)
   }
   expect(await shown($, 'desktop')).toContain('<svg')
 })
@@ -33,12 +33,12 @@ test('hostile text in an agent stays text in the drawing', async ($, on) => {
 test('a click on a figure shows its task, and a second one hides it', async ($, on) => {
   withAgents(on, { at: 1000 })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await spawn($, 'Code prüfen', 'general-purpose')
+  await spawn($, 'Review code', 'general-purpose')
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...PANEL, surface } as any)
     expect(await ui.find({ key: 'view-a1' })).toBeUndefined()
     await ui.press({ key: 'look-a1' })
-    expect(JSON.stringify(await ui.drawn())).toContain('Aufgabe')
+    expect(JSON.stringify(await ui.drawn())).toContain('Task')
     expect(await ui.find({ key: 'view-a1' })).toBeDefined()
     await ui.press({ key: 'look-a1' })
     expect(await ui.find({ key: 'view-a1' })).toBeUndefined()
@@ -51,33 +51,33 @@ test('the whole panel fits its height: the picture and the road map share what t
     { kind: 'five_hour', percentUsed: 38, resetsAt: new Date(9e6).toISOString() },
     { kind: 'seven_day', percentUsed: 40, resetsAt: new Date(72 * 36e5).toISOString() },
   ])
-  on('session.cwd', () => ({ value: 'D:/Spiel' }))
+  on('session.cwd', () => ({ value: 'D:/game' }))
   on('session.info', () => ({ value: { platform: 'windows' } }) as any)
   on('env.get', () => ({ value: 'Windows_NT' }))
   on('fs.exists', () => ({ value: true }))
   on('fs.stat', () => ({ value: { mtimeMs: 7 } }) as any)
   on('fs.read', () => ({
     value: JSON.stringify({
-      ziel: 'Ein kleines Spiel, fertig gepackt für Windows und in einer halben Stunde durchgespielt',
-      phasen: [
-        { name: 'Laufen', stand: 'fertig' },
-        { name: 'Klang', stand: 'abnahme' },
-        { name: 'Pferd', stand: 'offen', stunden: [2, 4], schritte: ['Entwurf', 'Modell', 'Gangarten', 'Reiten', 'Rufen', 'Abnahme'].map(name => ({ name })) },
-        { name: 'Menüs', stand: 'offen', stunden: [1, 2] },
-        { name: 'Leistung', stand: 'offen', stunden: [1, 2] },
-        { name: 'Build', stand: 'offen', stunden: [1, 2] },
+      goal: 'A small game, packed and done for Windows and played through in half an hour',
+      phases: [
+        { name: 'Walking', state: 'done' },
+        { name: 'Sound', state: 'review' },
+        { name: 'Horse', state: 'open', hours: [2, 4], steps: ['Draft', 'Model', 'Gaits', 'Riding', 'Calling', 'Approval'].map(name => ({ name })) },
+        { name: 'Menus', state: 'open', hours: [1, 2] },
+        { name: 'Leistung', state: 'open', hours: [1, 2] },
+        { name: 'Build', state: 'open', hours: [1, 2] },
       ],
     }),
   }))
   on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_ROOT: 'C:/mod' } }))
   // One picture as wide as a screen, one as tall as a phone.
   on('process.spawn', async function* () {
-    yield { stream: 'stdout', text: 'BILD\tD:/a.png\t2\t1920\t1080\t/9j/AAAA\nBILD\tD:/b.png\t1\t1000\t3000\tiVBORAAA\nLISTE\tD:/a.png|2\tD:/b.png|1\n' }
+    yield { stream: 'stdout', text: 'PICTURE\tD:/a.png\t2\t1920\t1080\t/9j/AAAA\nPICTURE\tD:/b.png\t1\t1000\t3000\tiVBORAAA\nLIST\tD:/a.png|2\tD:/b.png|1\n' }
     return { value: { code: 0, signal: null } }
   } as any)
   on('tool.call', () => ({ result: {} }))
-  await $.session.start({ cwd: 'D:/Spiel', surface: 'desktop', isInteractive: true })
-  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: Array.from({ length: 9 }, (_, i) => ({ content: `Schritt ${i + 1}`, status: 'pending' })) } as any)
+  await $.session.start({ cwd: 'D:/game', surface: 'desktop', isInteractive: true })
+  await $.tool.call({ tool: 'mcp__ccd_turn__update_plan', items: Array.from({ length: 9 }, (_, i) => ({ content: `Step ${i + 1}`, status: 'pending' })) } as any)
 
   const heightOf = (n: any): number => {
     if (!n || typeof n !== 'object' || n.props?.position === 'absolute') return 0
@@ -100,13 +100,13 @@ test('the whole panel fits its height: the picture and the road map share what t
   // 357 pixels wide, 16:9.
   expect(tall.photo).toBe(201)
   expect(tall.text).toContain('data:image/jpeg;base64,/9j/AAAA')
-  expect(tall.text).toContain('>Gangarten<')
-  expect(tall.text).toContain('Schritt 9')
+  expect(tall.text).toContain('>Gaits<')
+  expect(tall.text).toContain('Step 9')
   // It is never drawn as an Image, which is as high as whole rows of text.
   expect(tall.text).not.toContain('"type":"Image"')
   // What waits for the person stands above the agents.
-  expect(tall.text).toContain('Klang wartet auf dich')
-  expect(tall.text.indexOf('Klang wartet auf dich')).toBeLessThan(tall.text.indexOf('Agenten: 9 offen'))
+  expect(tall.text).toContain('Sound waits for you')
+  expect(tall.text.indexOf('Sound waits for you')).toBeLessThan(tall.text.indexOf('Agents: 9 open'))
 
   // Less of it: the panel still fits, down to a small window.
   for (const rows of [60, 56, 52, 48, 44, 40]) {
@@ -114,9 +114,9 @@ test('the whole panel fits its height: the picture and the road map share what t
     expect(height).toBeLessThan(rows * 18 + 1)
     // Never less than three fifths of its height.
     expect(photo).toBeGreaterThanOrEqual(120)
-    for (const x of ['Pferd', 'Build', 'Schritt 1']) expect(text).toContain(x)
+    for (const x of ['Horse', 'Build', 'Step 1']) expect(text).toContain(x)
   }
-  expect((await draw(40)).text).toContain('weitere offen')
+  expect((await draw(40)).text).toContain('more open')
   // Where the surface does not say how high it is, nothing is left out.
   expect((await draw(0)).height).toBe(tall.height)
 

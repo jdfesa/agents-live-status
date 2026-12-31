@@ -5,7 +5,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 import type { Agent, Call, Status, Step, Usage } from '../types'
 
-const idle: Status = { phase: 'bereit', prompt: '', turnStartedAt: 0, calls: 0, outcome: '' }
+const idle: Status = { phase: 'ready', prompt: '', turnStartedAt: 0, calls: 0, outcome: '' }
 const status = atom({ plugin: 'live-status', key: 'status' } as const, idle)
 const calls = atom({ plugin: 'live-status', key: 'calls' } as const, [])
 const plan = atom({ plugin: 'live-status', key: 'plan' } as const, [])

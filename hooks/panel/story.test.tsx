@@ -1,10 +1,9 @@
 import { expect, test } from 'claude-code/testing'
-import { PANEL, engine, shown, spawn } from './test-kit'
+import { PANEL, engine, spawn } from '../test-kit'
 
-test('in English no German word is left on any surface, and the command changes the language for good', async ($, on) => {
+test('a whole task, from the first message to the last answer, is told on every surface', async ($, on) => {
   const H = 3_600_000
   const clock = { at: 1000 }
-  const store: Record<string, unknown> = { language: 'en' }
   const reset = (hours: number) => new Date(1000 + hours * H).toISOString()
   engine(
     on,
@@ -15,13 +14,7 @@ test('in English no German word is left on any surface, and the command changes 
       { kind: 'spend_limit', percentUsed: 5, resetsAt: new Date(500).toISOString() },
     ],
     clock,
-    store,
   )
-  let invalidated = 0
-  on('ui.invalidate', () => {
-    invalidated += 1
-    return { value: undefined }
-  })
   on('ui.panes', () => ({ value: [{ id: 'live-status' }] }) as any)
   on('ui.toast', () => ({ value: undefined }))
   on('ui.log', () => ({ value: undefined }))
@@ -90,20 +83,10 @@ test('in English no German word is left on any surface, and the command changes 
   await raise.turn.complete({ turnId: 't1', reason: 'answer', answer: '' })
   await look()
 
-  const all = seen.join('\n').replaceAll('"title":"Live-Status"', '')
-  const german = /[äöüÄÖÜß]|\b(?:und|der|die|das|noch|nicht|kein|keine|wartet|warten|fertig|offen|weitere|alle|alles|weniger|geschafft|Schritte?|Stunden|Std|Min|Woche|Ausgaben|Agenten|Fahrplan|Nutzungslimit|Liest|Befehl|Arbeitet|Bereit|Restzeit|Ergebnis|Aufrufe|Vorschlag|Auftrag|Gewählt|von|bis|neu|Bild|Projektleiter|Rechercheur|abnehmen|Ende)\b/
-  expect(german.exec(all)?.[0]).toBeUndefined()
+  const all = seen.join('\n')
+  // Every word is English, and no value from the state shows as it is.
+  expect(/[äöüÄÖÜß]|undefined|NaN|\[object/.exec(all)?.[0]).toBeUndefined()
   for (const x of ['Usage limits', 'Week', '80%', 'resets in 2 h 30 min', '5 hours: full in ≈ 38 min at this pace', 'Agents', 'Project lead', 'Researcher', 'Needs your approval', 'show all ›', '3 steps done', 'Chosen', 'Sound waits for you', 'Approve', 'Roadmap', '2.5–4 h', '1 phase done', 'View conversation', 'Last task finished'])
     expect(all).toContain(x)
   expect(prompts[0]).toContain('SUGGESTION: <one self-contained sentence in English')
-
-  const command = async (args: string): Promise<string> => (await raise.command.run({ command: 'live-status', args, origin: { kind: 'composer' } })).text
-  const before = invalidated
-  expect(await command('klingon')).toContain('Unknown language')
-  expect(await command('de')).toContain('spricht Deutsch')
-  expect(store.language).toBe('de')
-  expect(invalidated).toBeGreaterThan(before)
-  expect(await shown($, 'desktop')).toContain('Nutzungslimit')
-  expect(await command('English')).toContain('speaks English')
-  expect(await shown($, 'desktop')).toContain('Usage limits')
 })

@@ -6,22 +6,22 @@ test('an agent is shown while it works, celebrates, and is ticked off', async ($
   const clock = { at: 1000 }
   const { spawned, store } = withAgents(on, clock)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  for (const surface of ['terminal', 'desktop', 'vscode', 'mobile']) expect(await shown($, surface)).toContain('niemand aktiv')
+  for (const surface of ['terminal', 'desktop', 'vscode', 'mobile']) expect(await shown($, surface)).toContain('nobody at work')
 
   await spawn($, 'Preise recherchieren', 'Explore')
-  expect(spawned[0]).toContain('VORSCHLAG:')
+  expect(spawned[0]).toContain('SUGGESTION:')
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile']) {
     const tree = await shown($, surface)
     expect(tree).toContain('Preise recherchieren')
-    expect(tree).toContain('Rechercheur')
-    expect(tree).toContain('Legt gerade los')
-    expect(tree).toContain('Restzeit noch offen')
+    expect(tree).toContain('Researcher')
+    expect(tree).toContain('Just getting started')
+    expect(tree).toContain('time left unknown')
   }
 
   clock.at = 61_000
-  await ($ as any).turn.complete({ turnId: 'x', agentId: 'a1', reason: 'answer', answer: 'Fertig.' })
-  expect(await shown($, 'desktop')).toContain('erledigt')
-  expect(Object.keys(store).sort()).toEqual(['durations', 'language'])
+  await ($ as any).turn.complete({ turnId: 'x', agentId: 'a1', reason: 'answer', answer: 'Done.' })
+  expect(await shown($, 'desktop')).toContain('done')
+  expect(Object.keys(store).sort()).toEqual(['durations'])
   expect(store.durations).toEqual({ Explore: [60_000] })
 
   // Once it has celebrated it is ticked off. A turn that starts by itself changes nothing, the person's message begins anew.
@@ -30,7 +30,7 @@ test('an agent is shown while it works, celebrates, and is ticked off', async ($
     for (const surface of ['terminal', 'desktop', 'vscode', 'mobile']) {
       const tree = await shown($, surface)
       expect(tree.includes('Preise recherchieren')).toBe(isListed)
-      expect(tree.includes('1 fertig')).toBe(isListed)
+      expect(tree.includes('1 done')).toBe(isListed)
     }
   }
   const say = async (kind: string, turnId: string) => {
@@ -43,16 +43,16 @@ test('an agent is shown while it works, celebrates, and is ticked off', async ($
   await say('composer', 't3')
 
   // The next of its type is estimated from the last.
-  await spawn($, 'Noch eine Suche', 'Explore')
-  expect(await shown($, 'desktop')).toContain('noch ≈ 60 s')
-  expect(await shown($, 'desktop')).toContain('1 aktiv')
+  await spawn($, 'One more search', 'Explore')
+  expect(await shown($, 'desktop')).toContain('≈ 60 s left')
+  expect(await shown($, 'desktop')).toContain('1 at work')
 })
 
 test("a workflow's agent keeps its task word for word", async ($, on) => {
   const { spawned } = withAgents(on, { at: 1000 })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await spawn($, 'Schritt', 'general-purpose', { workflow: { runId: 'wf_1', agentIndex: 1 } })
-  expect(spawned[0]).toBe('Aufgabe')
+  await spawn($, 'Step', 'general-purpose', { workflow: { runId: 'wf_1', agentIndex: 1 } })
+  expect(spawned[0]).toBe('Task')
 })
 
 test('a report handed in with a tool counts, not the aside the agent ends on', async ($, on) => {
@@ -60,12 +60,12 @@ test('a report handed in with a tool counts, not the aside the agent ends on', a
   on('tool.call', () => ({ result: {} }))
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await spawn($, 'Layout beschreiben', 'general-purpose')
-  await $.tool.call({ tool: 'SubagentHandback', agentId: 'a1', message: 'Drei Bereiche gefunden.\n\nVerbesserungsvorschlag: Knopf neben den Text setzen.' } as any)
-  await ($ as any).turn.complete({ turnId: 'x', agentId: 'a1', reason: 'answer', answer: 'STATUS: 100 % | fertig' })
+  await $.tool.call({ tool: 'SubagentHandback', agentId: 'a1', message: 'Three areas found.\n\nImprovement suggestion: Put the button beside the text.' } as any)
+  await ($ as any).turn.complete({ turnId: 'x', agentId: 'a1', reason: 'answer', answer: 'STATUS: 100 % | done' })
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile']) {
     const tree = await shown($, surface)
-    expect(tree).toContain('Drei Bereiche gefunden.')
-    expect(tree).toContain('Knopf neben den Text setzen.')
+    expect(tree).toContain('Three areas found.')
+    expect(tree).toContain('Put the button beside the text.')
   }
 })
 
@@ -76,21 +76,21 @@ test('an agent that ended unheard while the plugin reloaded is not shown at work
   on('agent.list', () => ({ value: listed }) as any)
   const start = { cwd: '/', surface: 'desktop', isInteractive: true } as const
   await $.session.start(start)
-  await ($ as any).turn.start({ text: 'Los', turnId: 't1' })
+  await ($ as any).turn.start({ text: 'Go', turnId: 't1' })
   const ids: string[] = []
   for (const name of ['Alpha suchen', 'Beta suchen', 'Gamma suchen', 'Delta suchen']) ids.push((await spawn($, name, 'Explore')).agentId)
   expect(new Set(ids).size).toBe(4)
-  expect(await shown($, 'desktop')).toContain('5 aktiv')
+  expect(await shown($, 'desktop')).toContain('5 at work')
 
   // One goes on, one is through, one failed, and one the session no longer knows.
   listed = [{ id: ids[0]!, status: 'running' }, { id: ids[1]!, status: 'completed' }, { id: ids[2]!, status: 'failed' }]
   clock.at = 60_000
   await $.session.start(start)
   const tree = await shown($, 'desktop')
-  expect(tree).toContain('2 aktiv')
+  expect(tree).toContain('2 at work')
   expect(tree).toContain('Alpha suchen')
-  expect(tree).toMatch(/Beta suchen: fertig/)
-  expect(tree).toMatch(/Gamma suchen: fehler/)
+  expect(tree).toMatch(/Beta suchen: done/)
+  expect(tree).toMatch(/Gamma suchen: failed/)
   expect(tree).not.toContain('Delta suchen')
 
   // One that waits is still in the middle of its turn.

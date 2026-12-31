@@ -1,9 +1,13 @@
 # AGENTS.md
 
+## Language
+
+- Everything here is in English: documentation, texts of the interface, names in the code, comments and tests. The original plugin is in German too: translate what you take over from it.
+
 ## File and directory names
 
 - Write directory names and file names in English.
-- Use lowercase, and kebab-case when a name has more than one word. Dot-separated suffixes such as `.test.tsx` or a language code (`README.de.md`) are fine.
+- Use lowercase, and kebab-case when a name has more than one word. Dot-separated suffixes such as `.test.tsx` are fine.
 - Exception: files whose usual name is in capitals keep it, such as `AGENTS.md`, `README.md`, `CHANGELOG.md` and `LICENSE`.
 
 | Good | Bad |

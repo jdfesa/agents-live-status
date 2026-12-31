@@ -1,44 +1,31 @@
 import { expect, test } from 'claude-code/testing'
 import type { Agent, Status, Step } from '../../types'
-import { languageIn, setLanguage } from '../lang'
 import { progressIn, reportIn, restOf, restOfPlan, restText, suggestionsIn } from './progress'
-import { roleOf } from './roles'
 
-setLanguage('de')
-
-const agent: Agent = { id: 'a', description: 'x', model: 'm', startedAt: 0, state: 'läuft', last: '' }
+const agent: Agent = { id: 'a', description: 'x', model: 'm', startedAt: 0, state: 'running', last: '' }
 
 test('progress and suggestions are read from plain and decorated lines', () => {
-  expect(progressIn('Los.\nSTATUS: 10 % | Liest Dateien\nmehr\n**STATUS: 40% | Schreibt**')).toEqual({ percent: 40, doing: 'Schreibt' })
-  expect(progressIn('Der HTTP-Status: 40 % der Fälle')).toBeUndefined()
-  expect(suggestionsIn('a\nVORSCHLAG: Eins.\n2. VORSCHLAG 2: Zwei.\nMein VORSCHLAG: nicht')).toEqual(['Eins.', 'Zwei.'])
-  expect(suggestionsIn('**Verbesserungsvorschlag:** `Knopf` größer machen.\nVorschlag:\nEin Vorschlag wäre: nein')).toEqual(['Knopf` größer machen.'])
+  expect(progressIn('Go.\nSTATUS: 10 % | Reads files\nmore\n**STATUS: 40% | Writes**')).toEqual({ percent: 40, doing: 'Writes' })
+  expect(progressIn('The HTTP status: 40 % of the cases')).toBeUndefined()
+  expect(suggestionsIn('a\nSUGGESTION: One.\n2. SUGGESTION 2: Two.\nMy SUGGESTION: no')).toEqual(['One.', 'Two.'])
+  expect(suggestionsIn('**Improvement suggestion:** `Button` a size up.\nSuggestion:\nOne suggestion would be: no')).toEqual(['Button` a size up.'])
 })
 
 test('the remaining time follows the own pace, and the usual length early on', () => {
-  expect(restText(restOf(agent, 5000, undefined))).toBe('Restzeit noch offen')
+  expect(restText(restOf(agent, 5000, undefined))).toBe('time left unknown')
   expect(restOf(agent, 30_000, 120_000).ms).toBe(90_000)
   // A first guess right at the start is no pace.
   expect(restOf({ ...agent, percent: 10, percentAt: 2000 }, 5000, undefined).ms).toBeUndefined()
   // 50 % after 60 s, now 80 s in.
   expect(restOf({ ...agent, percent: 50, percentAt: 60_000 }, 80_000, undefined).ms).toBe(40_000)
-  expect(restText({ ms: -1 })).toBe('dauert länger als geschätzt')
-  expect(restText({ ms: 125_000 })).toBe('noch ≈ 2 Min.')
-})
-
-test('English lines are read as well, and the estimate is said in English', () => {
-  expect(suggestionsIn('SUGGESTION: One.\n- **Improvement suggestion 2:** Two.\nMy suggestion: no')).toEqual(['One.', 'Two.'])
-  expect(roleOf('general-purpose', 'Draw a logo', '')).toBe('grafik')
-  setLanguage('en')
+  expect(restText({ ms: -1 })).toBe('takes longer than estimated')
   expect(restText({ ms: 125_000 })).toBe('≈ 2 min left')
-  setLanguage('de')
-  expect(['de', 'German', ' EN ', 'english', 'auto', undefined].map(languageIn)).toEqual(['de', 'de', 'en', 'en', undefined, undefined])
 })
 
 test('a report is known by its first real sentence', () => {
-  expect(reportIn('# Bericht\n\nSTATUS: 100 % | fertig\n- **Zwei** Fehler gefunden.\nMehr')).toBe('Zwei Fehler gefunden.')
+  expect(reportIn('# Report\n\nSTATUS: 100 % | done\n- **Two** faults found.\nMore')).toBe('Two faults found.')
   expect(reportIn('')).toBe('')
-  expect(reportIn('Verbesserungsvorschlag: Mehr Platz.\nVorschläge gab es keine.')).toBe('Vorschläge gab es keine.')
+  expect(reportIn('Improvement suggestion: More room.\nThere were no others.')).toBe('There were no others.')
 })
 
 test('the plan gives an estimate only once a step of this turn is done', () => {

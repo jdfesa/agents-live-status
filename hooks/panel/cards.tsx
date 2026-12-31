@@ -2,7 +2,6 @@
 import type { EngineInterface, RenderElement } from 'claude-code'
 import type { CardId, ProgramId, Roadmap } from '../../types'
 import type { Table } from '../cells'
-import { tr } from '../lang'
 import { GAP, roomOf, shareOut } from '../layout'
 import { limitsAlt, limitsHeight, limitsSvg } from '../limits'
 import { CARDS, SHIFT_W, arranged, shift, shiftArrows } from '../order'
@@ -40,12 +39,12 @@ const nameOfCard = (id: CardId, view: View): string =>
   id in PROGRAMS
     ? PROGRAMS[id as ProgramId].name
     : {
-        limits: tr('Usage limits', 'Nutzungslimit'),
-        ask: tr('Approval', 'Abnahme'),
+        limits: 'Usage limits',
+        ask: 'Approval',
         agents: view.title,
-        ideas: tr('Suggestions', 'Vorschläge'),
-        photo: tr('Project picture', 'Projektbild'),
-        way: tr('Roadmap', 'Fahrplan'),
+        ideas: 'Suggestions',
+        photo: 'Project picture',
+        way: 'Roadmap',
       }[id as Exclude<CardId, ProgramId>]
 
 const limitsCard = ({ Svg }: Table, W: number, { limits, using, forecast }: View): Card => ({
@@ -57,8 +56,8 @@ function askCard($: EngineInterface, { Svg, Button }: Table, W: number, asks: No
   return {
     height: ASK_H,
     draw: () => (
-      <Button key="accept" label={`${asks.stretch.name}: ${tr('approve', 'abnehmen')}`} plain onPress={() => putInPrompt($, acceptText(asks))}>
-        <Svg source={askSvg(W, asks)} alt={tr(`${asks.stretch.name} waits for you`, `${asks.stretch.name} wartet auf dich`)} width={W} height={ASK_H} />
+      <Button key="accept" label={`${asks.stretch.name}: approve`} plain onPress={() => putInPrompt($, acceptText(asks))}>
+        <Svg source={askSvg(W, asks)} alt={`${asks.stretch.name} waits for you`} width={W} height={ASK_H} />
       </Button>
     ),
   }
@@ -123,7 +122,7 @@ export async function drawCards($: EngineInterface, ui: Table, view: View, place
   const cards = await cardsOf($, ui, W, view, place, platform === 'macos' || isWindows)
   const shown = CARDS.filter(id => cards[id])
   const ids = await arranged($, shown)
-  const labelOf = (id: CardId, by: 1 | -1): string => `${nameOfCard(id, view)}: ${by < 0 ? tr('move up', 'nach oben') : tr('move down', 'nach unten')}`
+  const labelOf = (id: CardId, by: 1 | -1): string => `${nameOfCard(id, view)}: ${by < 0 ? 'move up' : 'move down'}`
   return (
     <Box flexDirection="column" gap="sm" {...(isWindows ? { alignItems: 'center' as const, marginLeft: -INTO_LEFT / COLUMN, marginRight: -INTO_RIGHT / COLUMN } : {})}>
       {ids.map((id, i) => (

@@ -29,7 +29,7 @@ export async function tick($: EngineInterface): Promise<void> {
   const list = [...(await agentsNow($)), ...(await othersNow($)).agents]
   const at = await $.clock.now()
   const before = await read($, now)
-  const isIdle = s.phase === 'bereit' && !list.some(a => a.state === 'läuft' || isLingering(a, at - 2000))
+  const isIdle = s.phase === 'ready' && !list.some(a => a.state === 'running' || isLingering(a, at - 2000))
   const isText = at - textDrawnAt < 3000
   const hasCelebrated = list.some(a => isLingering(a, before) && !isLingering(a, at))
   if (at - before < (isIdle ? 60_000 : isText || hasCelebrated ? 0 : REDRAW)) return
