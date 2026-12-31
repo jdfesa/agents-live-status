@@ -2,6 +2,10 @@
 
 ## 1.14.0 (2026-12-31)
 
+- **Changed:** the plugin is called Agents Live Status, and its marketplace `agents-live-status`. The plugin itself is still `live-status`, and so is its command. If you had this fork before, run `claude plugin marketplace remove claude-live-status` and install it again.
+- **New (Linux):** Antigravity's command line has a card of its own, as Codex has: each conversation in the project with its task, what it does and its worktree, and the agents it starts itself. The panel only reads the records in `~/.gemini/antigravity-cli`.
+- **Fixed:** without a road map the project's picture was always cut to three fifths of its height.
+- **Fixed:** when an agent reported back, its message was shown as Claude's task.
 - **Changed:** the panel, the manual and the code are in English alone. `/live-status en`, `de` and `auto` are gone, and so are the German keys and file name of the road map: write `docs/roadmap.json` with `phases`, `name`, `state`, `hours` and `steps`.
 
 ## 1.13.0 (2026-12-31)

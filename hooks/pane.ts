@@ -16,7 +16,7 @@ export const noteRoom = (isBeside: boolean): void => {
 }
 
 export async function showPane($: EngineInterface): Promise<{ isPlaced: boolean }> {
-  return $.ui.open({ id: PANE, title: 'Live status' })
+  return $.ui.open({ id: PANE, title: 'Agents Live Status' })
 }
 
 // Opens the panel by itself once a session, and once more after each reload. A session can start before its window is

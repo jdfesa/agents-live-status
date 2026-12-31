@@ -1,7 +1,7 @@
 {
   "name": "live-status",
   "version": "1.14.0",
-  "description": "A live side panel for Claude Code: usage limits, agents at work, steps, project pictures and a road map. With Clawd above the prompt. For Windows, Mac and Linux terminals.",
+  "description": "A live side panel for Claude Code: usage limits, agents at work, those of Codex and Antigravity too, steps, project pictures and a road map. With Clawd above the prompt. For Windows, Mac and Linux terminals.",
   "author": { "name": "Cyberbot" },
   "license": "MIT",
   "repository": "https://github.com/jdfesa/agents-live-status",

@@ -1,6 +1,6 @@
 {
-  "name": "claude-live-status",
-  "description": "Claude Live Status: a live side panel for Claude Code",
+  "name": "agents-live-status",
+  "description": "Agents Live Status: a live side panel for Claude Code, the lead of your agents",
   "owner": { "name": "Cyberbot" },
   "plugins": [{ "name": "live-status", "source": "./" }]
 }
