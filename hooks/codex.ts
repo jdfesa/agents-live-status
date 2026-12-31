@@ -4,7 +4,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
 import type { Agent, Call, Others } from '../types'
-import { nextNr, reportIn, roleOf } from './agents'
+import { reportIn } from './agents'
 import { learn } from './durations'
 import { osName, stopStream } from './system'
 
@@ -55,9 +55,9 @@ export const heard = (known: Others, said: string, now: number): Others => {
   const at = Date.parse(record?.timestamp) || now
   if (payload?.type === 'task_started') {
     const { endedAt: _ended, doing: _doing, report: _report, ...before }: Partial<Agent> = old ?? {}
-    const agent: Agent = { description: '', model: '', role: 'allround', ...before, id, by: 'Codex', type: 'codex', startedAt: at, state: 'läuft', last: '' }
+    const agent: Agent = { description: '', model: '', ...before, id, by: 'codex', type: 'codex', startedAt: at, state: 'läuft', last: '' }
     return {
-      agents: [...known.agents.filter(a => a.id !== id), { ...agent, nr: nextNr(known.agents, agent) }].slice(-20),
+      agents: [...known.agents.filter(a => a.id !== id), agent].slice(-20),
       calls: known.calls.filter(c => c.agentId !== id),
     }
   }
@@ -69,8 +69,7 @@ export const heard = (known: Others, said: string, now: number): Others => {
   if (item?.type === 'UserMessage') {
     const task = textOf(item)
     const title = line(task.split('\n').find(l => /\p{L}{2}/u.test(l))?.replace(/^[#\s*-]+/, ''), 90)
-    const role = roleOf('', title, task)
-    return change({ description: title, task: line(task, 280), role, nr: nextNr(known.agents, { id, role }) })
+    return change({ description: title, task: line(task, 280) })
   }
   if (item?.type === 'AgentMessage') return change({ doing: line(textOf(item).split('\n')[0]?.replace(/[*`]+/g, ''), 90) })
   const did = item && callIn(item)

@@ -209,8 +209,8 @@ export const BAR_H = 14
 export const hasRoom = (W: number, title: string, note: string, right: string): boolean =>
   2 * PAD + widthOf(title, 15) * 1.05 + 9 + widthOf(note, 12) + (right ? 12 + widthOf(right, 15) * 1.1 : 0) <= W
 /** The top of a card: its name, a few words beside it where they fit, and a number at the right end. */
-export const cardHead = (end: number, title: string, note: string, right: string, cls: string): string =>
-  `${text(PAD, 24, title, { size: 15, weight: 600 })}${note ? text(PAD + widthOf(title, 15) * 1.05 + 9, 24, note, { size: 12, cls: 's' }) : ''}${right ? text(end, 24, right, { size: 15, weight: 700, cls, end: true }) : ''}`
+export const cardHead = (end: number, title: string, note: string, right: string, cls: string, titleCls = 't'): string =>
+  `${text(PAD, 24, title, { size: 15, weight: 600, cls: titleCls })}${note ? text(PAD + widthOf(title, 15) * 1.05 + 9, 24, note, { size: 12, cls: 's' }) : ''}${right ? text(end, 24, right, { size: 15, weight: 700, cls, end: true }) : ''}`
 
 export const chipWidth = (s: string, hasDot = false): number => widthOf(s, 11.5) * 1.08 + 16 + (hasDot ? 11 : 0)
 /** A word on a tinted pill, its right end at `end`. */

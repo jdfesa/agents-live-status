@@ -11,7 +11,10 @@ export type Stretch = {
 export type Roadmap = { goal: string; stretches: Stretch[] }
 
 /** The cards of the panel, by what they show. */
-export type CardId = 'limits' | 'ask' | 'agents' | 'ideas' | 'photo' | 'way'
+/** A program other than Claude whose agents have a card of their own. */
+export type ProgramId = 'codex' | 'hermes' | 'antigravity'
+
+export type CardId = 'limits' | 'ask' | 'agents' | ProgramId | 'ideas' | 'photo' | 'way'
 
 export type Phase = 'bereit' | 'wartet' | 'denkt' | 'schreibt' | 'tool' | 'freigabe'
 
@@ -49,7 +52,7 @@ export type Agent = {
   last: string
   type?: string
   // The program it belongs to, where that is not Claude.
-  by?: string
+  by?: ProgramId
   role?: Role
   // Its number among those of the same trade in this task, from 1.
   nr?: number
@@ -76,6 +79,7 @@ export type Mood = 'arbeitet' | 'denkt' | 'kaffee' | 'fragt' | 'fertig' | 'fehle
 export type Row = {
   id: string
   role: Role
+  by?: ProgramId
   mood: Mood
   // Its trade, what it is doing right now, and what that is for.
   name: string

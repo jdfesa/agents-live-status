@@ -24,9 +24,11 @@ In the desktop app: **+** next to the prompt box → **Plugins** → **Add marke
 
 ## What's new in 1.13.0
 
-- On Linux, Codex sessions at work in the project stand among the agents.
+- On Linux, Codex sessions at work in the project have a card of their own.
 - On Linux, kitty and Ghostty show the panel with the cards of the desktop app, the project's pictures among them, and the tone is heard.
 - In a narrow terminal the first `/live-status` shows the panel; it used to say "hidden".
+
+![The panel in kitty, with a card for Claude and one for Codex](images/kitty-codex.png)
 
 All changes: [CHANGELOG](CHANGELOG.md).
 
@@ -85,7 +87,7 @@ Put a file `docs/roadmap.json` into your project. The panel follows it as it cha
 
 - It runs in the **desktop app on Windows and on a Mac**, with full support for both. Elsewhere the panel may look different; terminals and other surfaces show the same content as text, without the arrows for the order.
 - **On Linux** it is made for the terminal. In kitty and Ghostty you see the cards of the desktop app, except that the figures stand still, the clocks go on every five seconds and Clawd above the prompt box is missing; any other terminal shows the text. The cards need `gdk-pixbuf-thumbnailer` with SVG support (on Debian and Ubuntu the packages `libgdk-pixbuf2.0-bin` and `librsvg2-common`), the project's pictures ImageMagick, and the tone `paplay`, `pw-play` or `aplay`. The panel opens by itself from 144 columns, and from 110 with your first message; `/live-status` opens it at any width.
-- **Codex on Linux:** the panel shows the Codex sessions that work in the project's folder or in another worktree of its repository, however they were started. For that it reads the records Codex keeps in `~/.codex/sessions` (or `CODEX_HOME`); it asks nothing of Codex and costs no tokens. What Codex does appears once each step is over.
+- **Codex on Linux:** a card of its own shows the Codex sessions that work in the project's folder or in another worktree of its repository, however they were started. For that it reads the records Codex keeps in `~/.codex/sessions` (or `CODEX_HOME`); it asks nothing of Codex and costs no tokens. What Codex does appears once each step is over.
 - **Project pictures** are found in every folder but your home folder and whole drives. A small script that runs along (PowerShell on Windows, zsh on a Mac, bash on Linux) looks for them in your project folder. The pictures stay on your computer.
 - **Agents are asked to report.** The plugin adds a short note to each subagent's task, asking for a progress line and optional suggestions. That is where the percentages come from, and it costs a few extra tokens for each agent.
 - The time left is an estimate.
@@ -100,4 +102,4 @@ The file tree that came with it up to version 1.8.0 is gone. If you want it, ins
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). Clawd and a few helper functions from filetree (`hooks/system.ts`) are under the MIT licence too, see [licenses](licenses). The tones are cut from "100 CC0 SFX" by rubberduck (OpenGameArt, CC0).
+MIT, see [LICENSE](LICENSE). Clawd and a few helper functions from filetree (`hooks/system.ts`) are under the MIT licence too, see [licenses](licenses). The logos of other programs come from [lobe-icons](https://github.com/lobehub/lobe-icons) (MIT); they belong to their owners and only say which program is meant. The tones are cut from "100 CC0 SFX" by rubberduck (OpenGameArt, CC0).

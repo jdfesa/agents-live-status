@@ -779,7 +779,7 @@ test('two arrows on each card move it up and down, and the order is kept', async
   expect(await order()).toEqual(['photo', 'limits', 'agents', 'way'])
   expect(await arrows()).toEqual(['down-photo', 'up-limits', 'down-limits', 'up-agents', 'down-agents', 'up-way'])
   // The cards that do not show at the moment keep their place among the others.
-  expect(store.order).toEqual(['photo', 'limits', 'ask', 'agents', 'ideas', 'way'])
+  expect(store.order).toEqual(['photo', 'limits', 'ask', 'agents', 'codex', 'hermes', 'antigravity', 'ideas', 'way'])
   await ui.press({ key: 'down-limits' })
   expect(await order()).toEqual(['photo', 'agents', 'limits', 'way'])
   await ui.unmount()
@@ -794,9 +794,9 @@ test('two arrows on each card move it up and down, and the order is kept', async
 
 test('a stored order is made whole, and hidden cards stay with their neighbours', () => {
   expect(orderIn(undefined)).toEqual(CARDS)
-  expect(orderIn(['way', 'fremd', 'way', 'limits'])).toEqual(['way', 'limits', 'ask', 'agents', 'ideas', 'photo'])
-  expect(moved(CARDS, ['limits', 'agents', 'way'], 'way', 0)).toEqual(['way', 'limits', 'ask', 'agents', 'ideas', 'photo'])
-  expect(moved(CARDS, ['limits', 'agents', 'way'], 'limits', 9)).toEqual(['ask', 'agents', 'ideas', 'photo', 'way', 'limits'])
+  expect(orderIn(['way', 'fremd', 'way', 'limits'])).toEqual(['way', 'limits', 'ask', 'agents', 'codex', 'hermes', 'antigravity', 'ideas', 'photo'])
+  expect(moved(CARDS, ['limits', 'agents', 'way'], 'way', 0)).toEqual(['way', 'limits', 'ask', 'agents', 'codex', 'hermes', 'antigravity', 'ideas', 'photo'])
+  expect(moved(CARDS, ['limits', 'agents', 'way'], 'limits', 9)).toEqual(['ask', 'agents', 'codex', 'hermes', 'antigravity', 'ideas', 'photo', 'way', 'limits'])
   expect(moved(CARDS, ['limits', 'agents', 'way'], 'agents', 1)).toBe(CARDS)
 })
 
@@ -921,6 +921,11 @@ for (const term of ['xterm-kitty', 'xterm-256color'])
     })
     let started = ''
     on('process.spawn', async function* (_: unknown, e: any) {
+      if (JSON.stringify(e).includes('codex-linux.sh')) {
+        const said = (payload: object) => `CODEX\ts1\t${JSON.stringify({ timestamp: new Date().toISOString(), type: 'event_msg', payload })}\n`
+        yield { stream: 'stdout', text: said({ type: 'task_started' }) + said({ type: 'item_completed', item: { type: 'UserMessage', content: [{ text: 'Fix the form' }] } }) }
+        return { value: { code: 0, signal: null } }
+      }
       started = JSON.stringify(e)
       yield { stream: 'stdout', text: `BILD\t/game/new.png\t2000\t1600\t800\t${png}\nBILD\t/game/old.png\t1000\t1600\t800\t${png}\nLISTE\t/game/new.png|2000\t/game/old.png|1000\n` }
       return { value: { code: 0, signal: null } }
@@ -934,6 +939,8 @@ for (const term of ['xterm-kitty', 'xterm-256color'])
     if (term === 'xterm-256color') {
       expect(await drawn()).toContain('Nutzungslimit')
       expect(await drawn()).not.toContain('"Image"')
+      expect(await drawn()).toContain('"Codex"," · ","1 aktiv"')
+      expect(await drawn()).toContain('Fix the form')
       expect(made.length).toBe(0)
       await ui.unmount()
       return
@@ -957,6 +964,11 @@ for (const term of ['xterm-kitty', 'xterm-256color'])
     expect(made.length).toBe(before)
     await ui.press({ key: 'look-chef' })
     expect(await drawn()).toContain('Kein Auftragstext bekannt.')
+    // Codex has a card of its own, with its logo; Clawd stays with Claude.
+    expect(await drawn()).toContain('Codex: 1 aktiv')
+    await ui.press({ key: 'look-codex-s1' })
+    expect(await drawn()).toContain('Fix the form')
+    expect(made.some(x => x.includes('id%3D%22codex%22'))).toBe(true)
     await ui.unmount()
   })
 

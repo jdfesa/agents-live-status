@@ -95,7 +95,7 @@ test('a Codex session is an agent from its first record to its last, and what is
     item(9, { type: 'CommandExecution', id: 'c1', parsed_cmd: [{ cmd: 'npm test' }], exit_code: 1, duration: { secs: 3, nanos: 0 } }),
   ])
   expect(working.agents.length).toBe(1)
-  expect(working.agents[0]).toMatchObject({ by: 'Codex', state: 'läuft', startedAt: at, model: 'gpt-x', description: 'Fix the login bug', doing: 'Looking at the form' })
+  expect(working.agents[0]).toMatchObject({ by: 'codex', state: 'läuft', startedAt: at, model: 'gpt-x', description: 'Fix the login bug', doing: 'Looking at the form' })
   expect(working.calls).toEqual([{ id: 'codex-s1-c1', tool: 'Bash', detail: 'npm test', agentId: 'codex-s1', startedAt: at + 6000, endedAt: at + 9000, state: 'fehler' }])
 
   const done = all([said(20, 'event_msg', { type: 'task_complete', last_agent_message: 'The form in [login.ts](/game/login.ts) is fixed.' })], working)

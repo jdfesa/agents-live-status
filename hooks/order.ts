@@ -5,7 +5,7 @@ import type { EngineInterface } from 'claude-code'
 import type { CardId } from '../types'
 import { svg } from './draw'
 
-export const CARDS: CardId[] = ['limits', 'ask', 'agents', 'ideas', 'photo', 'way']
+export const CARDS: CardId[] = ['limits', 'ask', 'agents', 'codex', 'hermes', 'antigravity', 'ideas', 'photo', 'way']
 const KEY = 'order'
 
 const order = atom({ plugin: 'live-status', key: 'order' } as const, CARDS)

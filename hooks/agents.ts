@@ -1,11 +1,12 @@
 // The agents: who is at work, on what, and how long they still need.
 // Pure functions. A figure's markup holds no clock, so it stays the same from second to
 // second and its animation runs on undisturbed; everything that changes is in `rowSvg`.
-import type { Agent, Call, Item, Mood, Role, Row, Status, Step } from '../types'
+import type { Agent, Call, Item, Mood, ProgramId, Role, Row, Status, Step } from '../types'
 import { AMBER, BAR_H, CLAY as HANDS_ON, GREEN, HEAD_H, PAD, RED, TEXT_X, cardHead, fit, labelOf, nameOf, rail, segments, slab, station, svg, text, ticking, time, widthOf, wrap } from './draw'
 import type { Pair } from './draw'
 import { tr } from './lang'
 import type { Both } from './lang'
+import { PROGRAMS } from './programs'
 
 export const ROLE: Record<Role, { name: Both; color: Pair }> = {
   chef: { name: ['Claude · Project lead', 'Claude · Projektleiter'], color: ['#c4572f', '#f0906b'] },
@@ -23,6 +24,7 @@ export const ROLE: Record<Role, { name: Both; color: Pair }> = {
   allround: { name: ['Assistant', 'Assistent'], color: ['#c4572f', '#f0906b'] },
 }
 export const roleName = (role: Role): string => tr(...ROLE[role].name)
+export const colorOf = ({ by, role }: Pick<Row, 'by' | 'role'>): Pair => (by ? PROGRAMS[by] : ROLE[role]).color
 
 // --- what an agent works on ------------------------------------------------
 
@@ -62,8 +64,9 @@ export const roleOf = (type: string, description: string, prompt: string): Role 
   return best
 }
 
-/** What an agent is called: its trade, with a number from the second of a kind on. */
-export const nameOfAgent = (a: Agent): string => `${a.by ? `${a.by} · ` : ''}${roleName(a.role ?? 'allround')}${(a.nr ?? 1) > 1 ? ` ${a.nr}` : ''}`
+/** What an agent is called: its trade, with a number from the second of a kind on. One of another program goes by its task. */
+export const nameOfAgent = (a: Agent): string =>
+  a.by ? a.description || PROGRAMS[a.by].name : `${roleName(a.role ?? 'allround')}${(a.nr ?? 1) > 1 ? ` ${a.nr}` : ''}`
 
 /** The next free number for an agent of this trade in the current task. */
 export const nextNr = (agents: Agent[], { id, role }: Pick<Agent, 'id' | 'role'>): number =>
@@ -175,6 +178,36 @@ export const isBusy = (d: Row): boolean => d.mood !== 'fertig' && d.mood !== 'fe
 
 export const isLingering = (a: Agent, now: number): boolean => a.endedAt !== undefined && now - a.endedAt < LINGER
 
+// Between two calls it is the model that works: they think.
+const moodAt = (call: Call | undefined, now: number): Mood => (!call ? 'denkt' : now - call.startedAt >= COFFEE ? 'kaffee' : 'arbeitet')
+const isAsked = (s: Status, id: string | undefined): boolean => s.phase === 'freigabe' && s.askedBy === id
+
+/** Every agent at work, and whoever has just finished. */
+export const agentRows = (s: Status, running: Call[], agents: Agent[], typical: Record<string, number[]>, now: number): Row[] => {
+  return agents.flatMap((a): Row[] => {
+    const isRunning = a.state === 'läuft'
+    if (!isRunning && !isLingering(a, now)) return []
+    return [{
+      id: a.id,
+      ...(a.by && { by: a.by }),
+      role: a.role ?? 'allround',
+      mood: isAsked(s, a.id) && isRunning ? 'fragt' : isRunning ? (a.by ? 'arbeitet' : moodAt(running.find(c => c.agentId === a.id), now)) : a.state === 'fertig' ? 'fertig' : 'fehler',
+      name: nameOfAgent(a),
+      note: a.by ? a.model : a.description,
+      doing: isAsked(s, a.id) && isRunning
+        ? tr('Needs your approval', 'Braucht deine Freigabe')
+        : isRunning
+          ? a.doing || a.last || tr('Just getting started', 'Legt gerade los')
+          : a.state === 'fertig'
+            ? a.report || tr('Done!', 'Fertig!')
+            : tr('Did not work out', 'Hat nicht geklappt'),
+      clock: time((a.endedAt ?? Math.max(now, a.startedAt)) - a.startedAt),
+      ...(isRunning && { ticks: Math.max(0, now - a.startedAt) }),
+      rest: isRunning ? restOf(a, now, median(typical[a.type ?? ''] ?? [])) : { share: a.state === 'fertig' ? 1 : 0 },
+    }]
+  }).slice(0, MOST)
+}
+
 /** The main conversation, always; then every agent at work, and whoever has just finished. */
 export const rowsOf = (
   s: Status,
@@ -185,20 +218,17 @@ export const rowsOf = (
   now: number,
 ): Row[] => {
   const rows: Row[] = []
-  // Between two calls it is the model that works: they think.
-  const moodAt = (call: Call | undefined): Mood => (!call ? 'denkt' : now - call.startedAt >= COFFEE ? 'kaffee' : 'arbeitet')
-  const isAsked = (id: string | undefined): boolean => s.phase === 'freigabe' && s.askedBy === id
   const isInTurn = s.turnStartedAt > 0 && s.turnEndedAt === undefined
-  if (isInTurn || isAsked(undefined)) {
+  if (isInTurn || isAsked(s, undefined)) {
     const current = running.find(c => c.agentId === undefined)
     const tool = current ? [nameOf(current.tool), current.detail].filter(Boolean).join(' · ') : s.phase === 'freigabe' ? tr('Waiting for an agent', 'Wartet auf einen Agenten') : labelOf(s.phase)
     // In plain words where the plan has them; the tool in hand then stands beside.
     const step = steps.find(x => x.status === 'in_progress')?.content
-    const asks = isAsked(undefined) && `${labelOf('freigabe')}: ${tr('please decide in the chat', 'bitte im Chat entscheiden')}`
+    const asks = isAsked(s, undefined) && `${labelOf('freigabe')}: ${tr('please decide in the chat', 'bitte im Chat entscheiden')}`
     rows.push({
       id: 'chef',
       role: 'chef',
-      mood: isAsked(undefined) ? 'fragt' : s.phase === 'schreibt' ? 'arbeitet' : moodAt(current),
+      mood: isAsked(s, undefined) ? 'fragt' : s.phase === 'schreibt' ? 'arbeitet' : moodAt(current, now),
       name: roleName('chef'),
       doing: asks || step || tool,
       note: asks ? step || s.prompt : step ? tool : s.prompt,
@@ -218,28 +248,7 @@ export const rowsOf = (
       rest: {},
     })
   }
-  for (const a of agents) {
-    const isRunning = a.state === 'läuft'
-    if (!isRunning && !isLingering(a, now)) continue
-    rows.push({
-      id: a.id,
-      role: a.role ?? 'allround',
-      mood: isAsked(a.id) && isRunning ? 'fragt' : isRunning ? (a.by ? 'arbeitet' : moodAt(running.find(c => c.agentId === a.id))) : a.state === 'fertig' ? 'fertig' : 'fehler',
-      name: nameOfAgent(a),
-      note: a.description,
-      doing: isAsked(a.id) && isRunning
-        ? tr('Needs your approval', 'Braucht deine Freigabe')
-        : isRunning
-          ? a.doing || a.last || tr('Just getting started', 'Legt gerade los')
-          : a.state === 'fertig'
-            ? a.report || tr('Done!', 'Fertig!')
-            : tr('Did not work out', 'Hat nicht geklappt'),
-      clock: time((a.endedAt ?? Math.max(now, a.startedAt)) - a.startedAt),
-      ...(isRunning && { ticks: Math.max(0, now - a.startedAt) }),
-      rest: isRunning ? restOf(a, now, median(typical[a.type ?? ''] ?? [])) : { share: a.state === 'fertig' ? 1 : 0 },
-    })
-  }
-  return rows.slice(0, MOST)
+  return [...rows, ...agentRows(s, running, agents, typical, now)].slice(0, MOST)
 }
 
 /** When each step was begun and finished, carried from one state of the plan to the next. */
@@ -266,7 +275,7 @@ export const workOf = (agents: Agent[], steps: Step[], isMainAtWork: boolean, no
   const team = agents.filter(x => x.state === 'läuft' || !x.isPast)
   const list = steps.map((x, i) => ({ ...x, id: `step-${i}` })).filter(x => !x.isPast)
   const ended = [
-    ...team.flatMap(x => (x.state === 'läuft' ? [] : [{ at: x.endedAt ?? 0, isShown: !isLingering(x, now), item: { id: x.id, title: `${nameOfAgent(x)} · ${x.description}`, state: x.state, clock: clockOf(x), agentId: x.id } }])),
+    ...team.flatMap(x => (x.state === 'läuft' ? [] : [{ at: x.endedAt ?? 0, isShown: !isLingering(x, now), item: { id: x.id, title: x.by ? nameOfAgent(x) : `${nameOfAgent(x)} · ${x.description}`, state: x.state, clock: clockOf(x), agentId: x.id } }])),
     ...list.flatMap(x => (x.status !== 'completed' ? [] : [{ at: x.endedAt ?? 0, isShown: true, item: { id: x.id, title: x.content, state: 'fertig' as const, clock: clockOf(x) } }])),
   ].sort((x, z) => x.at - z.at)
   // The step in hand is what Claude's own line says; with Claude at rest it is open like the others.
@@ -422,11 +431,28 @@ ${extra}</g></g>`,
   )
 }
 
+/** The logo of another program as a station on the line, and in the corner how it goes. */
+export const logoSvg = (by: ProgramId, mood: Mood, link: Link = NO_LINK): string => {
+  const sign =
+    mood === 'fertig' ? '<path class="b-l" d="M5 7.500l3 3 5.500-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+    : mood === 'fehler' ? '<path class="b-l" d="M6.500 4.500l5 5M11.500 4.500l-5 5" stroke-width="2" stroke-linecap="round"/>'
+    : [4, 9, 14].map((x, i) => `<circle class="blip t${i + 1}" cx="${x}" cy="7" r="1.600" fill="${INK}"/>`).join('')
+  return svg(
+    FIGURE_W,
+    ROW_H,
+    { a: PROGRAMS[by].color, b: mood === 'fehler' ? RED : GREEN },
+    `<style>${MOTION}</style>${slab(FIGURE_W, ROW_H, { right: false })}${link.up ? rail(0, TILE_Y) : ''}${link.down ? rail(TILE_Y + TILE_H, ROW_H) : ''}
+<g transform="translate(${PAD} ${TILE_Y})"><rect class="a" width="${TILE_W}" height="${TILE_H}" rx="10" opacity=".14"/>
+<g transform="translate(12 7) scale(1.600)"${mood === 'fehler' ? ' opacity=".45"' : ''}>${PROGRAMS[by].logo}</g>
+<g transform="translate(${TILE_W - 22} 4)"><rect width="18" height="14" rx="4" fill="${mood === 'fertig' || mood === 'fehler' ? INK : PAPER}"/>${sign}</g></g>`,
+  )
+}
+
 // --- the words beside it ---------------------------------------------------
 
 /** Who it is, what it does right now, what is left, what it is all for and how far it is. */
 export const rowSvg = (W: number, d: Row): string => {
-  const { color } = ROLE[d.role]
+  const color = colorOf(d)
   const w = W - PAD
   const share = d.rest.share
   const rest =
@@ -470,15 +496,15 @@ ${text(TEXT_X, cy + 4.5, fit(title, 13, W - PAD - TEXT_X - (right ? widthOf(righ
 }
 
 /** The top of a card made of pieces: its name, a few words beside it, and a number at its right. With `isOpen` a button's piece follows. */
-export const headSvg = (W: number, title: string, right: string, { note = '', isOpen = false }: { note?: string; isOpen?: boolean } = {}): string =>
-  svg(W, HEAD_H, { a: GREEN }, `${slab(W, HEAD_H, { top: true, right: !isOpen })}${cardHead(W - (isOpen ? 4 : PAD), title, note, right, 'a')}`)
+export const headSvg = (W: number, title: string, right: string, { note = '', isOpen = false, color }: { note?: string; isOpen?: boolean; color?: Pair } = {}): string =>
+  svg(W, HEAD_H, { a: GREEN, ...(color && { b: color }) }, `${slab(W, HEAD_H, { top: true, right: !isOpen })}${cardHead(W - (isOpen ? 4 : PAD), title, note, right, 'a', color && 'b')}`)
 
 /** Beneath the top: the bar, and the count in words where the top has no room for it. Nothing at all with neither. */
 export const tallyHeight = (bar: Work['bar'], count: string): number => (bar.length ? BAR_H : 0) + (count ? 20 : 0)
 /** One segment for each piece of the current task: through, failed, at work or still to come; and the same in words. */
-export const tallySvg = (W: number, bar: Work['bar'], count: string): string => {
+export const tallySvg = (W: number, bar: Work['bar'], count: string, now = HANDS_ON): string => {
   const H = tallyHeight(bar, count)
-  return svg(W, H, { ok: GREEN, bad: RED, now: HANDS_ON }, `${slab(W, H)}${bar.length ? segments(W, 0, bar) : ''}${count ? text(PAD, H - 9, fit(count, 12, W - 2 * PAD), { size: 12, cls: 's' }) : ''}`)
+  return svg(W, H, { ok: GREEN, bad: RED, now }, `${slab(W, H)}${bar.length ? segments(W, 0, bar) : ''}${count ? text(PAD, H - 9, fit(count, 12, W - 2 * PAD), { size: 12, cls: 's' }) : ''}`)
 }
 
 export const FOOT_H = 8

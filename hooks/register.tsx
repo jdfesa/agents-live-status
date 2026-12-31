@@ -1,15 +1,15 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
-import type { Agent, Call, CardId, Item, Phase, Status, Step, Suggestion, Usage } from '../types'
+import type { Agent, Call, CardId, Item, Phase, ProgramId, Row, Status, Step, Suggestion, Usage } from '../types'
 import {
   BAND_H, REDRAW, bandSvg, labelOf,
   HEAD_H, LIMIT_COLOR, PAD, forecastOf, hasRoom, isBookkeeping, isUsing, limitRows, limitsAlt, limitsHeight, limitsSvg, modelName, nameOf, time,
 } from './draw'
 import {
-  FIGURE_W, FOOT_H, ITEM_H, PILL_H, ROLE, ROW_H, brief, figureSvg, footSvg, headSvg, ideaSvg, isBusy, isLingering, itemSvg, nameOfAgent, nextNr, noteSvg, pillSvg, progressIn, reportIn, restText, roleName, roleOf, rowAlt, rowSvg, rowsOf, stateText, stampSteps, suggestionsIn, tallyHeight, tallySvg, workOf,
+  FIGURE_W, FOOT_H, ITEM_H, PILL_H, ROW_H, agentRows, brief, colorOf, figureSvg, footSvg, headSvg, ideaSvg, isBusy, isLingering, itemSvg, logoSvg, nameOfAgent, nextNr, noteSvg, pillSvg, progressIn, reportIn, restText, roleName, roleOf, rowAlt, rowSvg, rowsOf, stateText, stampSteps, suggestionsIn, tallyHeight, tallySvg, workOf,
 } from './agents'
-import type { Line, Link } from './agents'
+import type { Line, Link, Work } from './agents'
 import { register as clawd } from './clawd/register'
 import { chooseLanguage, loadLanguage, percentText, tr } from './lang'
 import { apart } from './parts'
@@ -18,6 +18,7 @@ import { GAP, roomOf, shareOut } from './layout'
 import { ARROW_W, EMPTY_H, arrowSvg, emptySvg, heightOf, leaf, openPhoto, photoNow, photoSvg, watchPhotos } from './photo'
 import { canvasOf, drawsPictures } from './cells'
 import { forgetOver, othersNow, watchCodex } from './codex'
+import { PROGRAMS } from './programs'
 import { learn, loadDurations, typicalNow } from './durations'
 import { SHIFT_W, arranged, loadOrder, resetOrder, shift, shiftArrows } from './order'
 import type { Telling } from './roadmap'
@@ -547,20 +548,34 @@ export const register: Register = (on, options) => {
     const using = isUsing(s, own)
 
     const running = all.filter(c => c.state === 'läuft').reverse()
-    const crew = rowsOf(s, steps, running, allSubs, await typicalNow($), at)
-    const waiting = crew.filter(d => d.mood === 'fragt').length
-    const atWork = crew.filter(isBusy).length - waiting
-    const work = workOf(allSubs, steps, crew[0]?.mood !== 'schläft', at)
-    const done = work.done.slice(-10)
-    const next = work.next.slice(0, 10)
-    const finished = work.bar.filter(x => x === 'ok').length
-    const open = work.next.length
-    const count = [
+    const usual = await typicalNow($)
+    const crew = rowsOf(s, steps, running, own, usual, at)
+    const work = workOf(own, steps, crew[0]?.mood !== 'schläft', at)
+    const countOf = (crew: Row[], work: Work): string => {
+      const waiting = crew.filter(d => d.mood === 'fragt').length
+      const atWork = crew.filter(isBusy).length - waiting
+      const finished = work.bar.filter(x => x === 'ok').length
+      const open = work.next.length
+      return [
         atWork > 0 && `${atWork} ${tr('at work', 'aktiv')}`,
         waiting > 0 && `${waiting} ${tr('waiting', waiting === 1 ? 'wartet' : 'warten')}`,
         finished > 0 && `${finished} ${tr('done', 'fertig')}`,
         open > 0 && `${open} ${tr('open', 'offen')}`,
       ].filter(Boolean).join(' · ') || tr('nobody at work', 'niemand aktiv')
+    }
+    // Each other program at work here has a card of its own.
+    const teams = (Object.keys(PROGRAMS) as ProgramId[]).flatMap(by => {
+      const team = other.agents.filter(a => a.by === by)
+      if (!team.length) return []
+      const crew = agentRows(s, running, team, usual, at)
+      const work = workOf(team, [], false, at)
+      return [{ by, ...PROGRAMS[by], crew, work, count: countOf(crew, work) }]
+    })
+    const agentsTitle = teams.length ? 'Claude' : tr('Agents', 'Agenten')
+    const done = work.done.slice(-10)
+    const next = work.next.slice(0, 10)
+    const finished = work.bar.filter(x => x === 'ok').length
+    const count = countOf(crew, work)
 
     const row = (c: Call) => (
       <Text key={c.id} wrap="truncate-end">
@@ -667,7 +682,6 @@ export const register: Register = (on, options) => {
       const isFolded = ticked > 2
       const through = tr(`${ticked} steps done`, `${ticked} Schritte geschafft`)
       const behind = isFolded && !isWide ? work.done.filter(x => x.state !== 'fertig') : work.done.slice(-30)
-      const agentsTitle = tr('Agents', 'Agenten')
       const agentsPercent = work.bar.length ? percentText(Math.round((finished / work.bar.length) * 100)) : ''
       const isBeside = hasRoom(W - BELL_W + PAD, agentsTitle, count, agentsPercent)
       const countBelow = isBeside ? '' : count
@@ -712,11 +726,68 @@ export const register: Register = (on, options) => {
       // On a Mac and on Windows the picture's card always stands, with a word where there is none.
       const isEmpty = !picture && (platform === 'macos' || isWindows)
       const rows = (isFolded ? 1 : 0) + behind.length
-      const isNoted = crew.some(d => d.id === chosen) || behind.some(x => x.agentId !== undefined && x.agentId === chosen)
-      const noted = isNoted ? noteOf(chosen, { up: true, down: true }) : null
-      const agentsHeight = HEAD_H + tallyHeight(work.bar, countBelow) + rows * ITEM_H + crew.length * ROW_H + FOOT_H + (noted ? noted.height + (noted.canView ? PILL_H : 0) : 0)
+      const noteHeightIn = (crew: Row[], behind: Item[]): number => {
+        if (!crew.some(d => d.id === chosen) && !behind.some(x => x.agentId !== undefined && x.agentId === chosen)) return 0
+        const note = noteOf(chosen, { up: true, down: true })
+        return note.height + (note.canView ? PILL_H : 0)
+      }
+      const behindRows = (behind: Item[], from: number, linkAt: (i: number) => Link) =>
+        behind.map((x, i) => {
+          const link = linkAt(from + i)
+          const line = <Svg source={itemSvg(W, { ...x, right: x.clock }, link)} alt={`${x.title}: ${stateText(x.state)}`} width={W} height={ITEM_H} />
+          const { agentId } = x
+          return (
+            <Box key={`item-${x.id}`} flexDirection="column">
+              {agentId === undefined ? (
+                line
+              ) : (
+                <Button key={`look-${agentId}`} label={`${x.title}: Details`} plain onPress={() => look(agentId)}>
+                  {line}
+                </Button>
+              )}
+              {agentId === undefined ? null : notesOf(agentId, link)}
+            </Box>
+          )
+        })
+      const crewRows = (crew: Row[], from: number, linkAt: (i: number) => Link) =>
+        crew.map((d, i) => {
+          const link = linkAt(from + i)
+          return (
+            <Box key={`row-${d.id}`} flexDirection="column">
+              <Button key={`look-${d.id}`} label={`${d.name}: Details`} plain onPress={() => look(d.id)}>
+                <Box flexDirection="row">
+                  <Svg source={d.by ? logoSvg(d.by, d.mood, link) : figureSvg(d.role, d.mood, link)} alt={d.by ? PROGRAMS[d.by].name : `Clawd, ${roleName(d.role)}`} width={FIGURE_W} height={ROW_H} />
+                  <Svg source={rowSvg(words, d)} alt={rowAlt(d)} width={words} height={ROW_H} />
+                </Box>
+              </Button>
+              {notesOf(d.id, link)}
+            </Box>
+          )
+        })
+      const teamCards = new Map(teams.map(({ by, name, color, crew, work, count }) => {
+        const behind = work.done.slice(-5)
+        const isBeside = hasRoom(W, name, count, '')
+        const below = isBeside ? '' : count
+        const last = behind.length + crew.length - 1
+        const linkAt = (i: number): Link => ({ up: i > 0, down: i < last })
+        const tally = tallyHeight(work.bar, below)
+        return [by, {
+          height: HEAD_H + tally + behind.length * ITEM_H + crew.length * ROW_H + FOOT_H + noteHeightIn(crew, behind),
+          draw: () => (
+            <Box flexDirection="column">
+              <Svg source={headSvg(W, name, '', { note: isBeside ? count : '', color })} alt={isBeside ? `${name}: ${count}` : name} width={W} height={HEAD_H} />
+              <Svg source={tallySvg(W, work.bar, below, color)} alt={count} width={W} height={tally} />
+              {behindRows(behind, 0, linkAt)}
+              {crewRows(crew, behind.length, linkAt)}
+              <Svg source={footSvg(W)} alt={tr('End of the list', 'Ende der Liste')} width={W} height={FOOT_H} />
+            </Box>
+          ),
+        }] as const
+      }))
+
+      const agentsHeight = HEAD_H + tallyHeight(work.bar, countBelow) + rows * ITEM_H + crew.length * ROW_H + FOOT_H + noteHeightIn(crew, behind)
       const ideasHeight = offered.length ? HEAD_H + offered.reduce((n, x) => n + x.height, 0) + PILL_H + FOOT_H : 0
-      const heights = [limitsHeight(limits, forecast), asks ? ASK_H : 0, agentsHeight, ideasHeight, isEmpty ? EMPTY_H : 0].filter(h => h > 0)
+      const heights = [limitsHeight(limits, forecast), asks ? ASK_H : 0, agentsHeight, ...[...teamCards.values()].map(c => c.height), ideasHeight, isEmpty ? EMPTY_H : 0].filter(h => h > 0)
       const others = heights.reduce((n, h) => n + h, 0) + GAP * (heights.length - 1 + (picture ? 1 : 0) + (way ? 1 : 0))
       const least = Math.round(full * 0.6) + (ways.at(-1)?.height ?? 0)
       // Of a long plan the next steps show, as many as there is room for, two in any case; the rest is one line.
@@ -752,7 +823,7 @@ export const register: Register = (on, options) => {
           draw: () => (
           <Box flexDirection="column">
             <Box flexDirection="row">
-              <Svg source={headSvg(W - BELL_W, agentsTitle, agentsPercent, { note: isBeside ? count : '', isOpen: true })} alt={isBeside ? `${agentsTitle}: ${count}` : agentsTitle} width={W - BELL_W} height={HEAD_H} />
+              <Svg source={headSvg(W - BELL_W, agentsTitle, agentsPercent, { note: isBeside ? count : '', isOpen: true, ...(teams.length && { color: colorOf({ role: 'chef' }) }) })} alt={isBeside ? `${agentsTitle}: ${count}` : agentsTitle} width={W - BELL_W} height={HEAD_H} />
               <Box>
                 <Button key="chimes" label={isLoud ? tr('Turn the tone off', 'Hinweiston ausschalten') : tr('Turn the tone on', 'Hinweiston einschalten')} plain onPress={() => toggleChimes($)}>
                   <Svg source={bellSvg(isLoud)} alt={isLoud ? tr('Tone on', 'Hinweiston an') : tr('Tone off', 'Hinweiston aus')} width={BELL_W} height={HEAD_H} />
@@ -765,37 +836,8 @@ export const register: Register = (on, options) => {
                 <Svg source={itemSvg(W, { title: through, state: 'fertig', right: isWide ? tr('less', 'weniger') : W < 320 ? tr('all ›', 'alle ›') : tr('show all ›', 'alle anzeigen ›') }, linkAt(0))} alt={through} width={W} height={ITEM_H} />
               </Button>
             )}
-            {behind.map((x, i) => {
-              const link = linkAt((isFolded ? 1 : 0) + i)
-              const line = <Svg source={itemSvg(W, { ...x, right: x.clock }, link)} alt={`${x.title}: ${stateText(x.state)}`} width={W} height={ITEM_H} />
-              const { agentId } = x
-              return (
-                <Box key={`item-${x.id}`} flexDirection="column">
-                  {agentId === undefined ? (
-                    line
-                  ) : (
-                    <Button key={`look-${agentId}`} label={`${x.title}: Details`} plain onPress={() => look(agentId)}>
-                      {line}
-                    </Button>
-                  )}
-                  {agentId === undefined ? null : notesOf(agentId, link)}
-                </Box>
-              )
-            })}
-            {crew.map((d, i) => {
-              const link = linkAt((isFolded ? 1 : 0) + behind.length + i)
-              return (
-                <Box key={`row-${d.id}`} flexDirection="column">
-                  <Button key={`look-${d.id}`} label={`${d.name}: Details`} plain onPress={() => look(d.id)}>
-                    <Box flexDirection="row">
-                      <Svg source={figureSvg(d.role, d.mood, link)} alt={`Clawd, ${roleName(d.role)}`} width={FIGURE_W} height={ROW_H} />
-                      <Svg source={rowSvg(words, d)} alt={rowAlt(d)} width={words} height={ROW_H} />
-                    </Box>
-                  </Button>
-                  {notesOf(d.id, link)}
-                </Box>
-              )
-            })}
+            {behindRows(behind, isFolded ? 1 : 0, linkAt)}
+            {crewRows(crew, (isFolded ? 1 : 0) + behind.length, linkAt)}
             {next.map((x, i) => (
               <Box key={`item-${x.id}`} flexDirection="column">
                 <Svg source={itemSvg(W, x, linkAt((isFolded ? 1 : 0) + behind.length + crew.length + i))} alt={`${x.title}: ${stateText(x.state)}`} width={W} height={ITEM_H} />
@@ -806,6 +848,9 @@ export const register: Register = (on, options) => {
           </Box>
           ),
         },
+        codex: teamCards.get('codex') ?? null,
+        hermes: teamCards.get('hermes') ?? null,
+        antigravity: teamCards.get('antigravity') ?? null,
         ideas: offered.length > 0 ? {
           height: ideasHeight,
           draw: () => (
@@ -877,7 +922,10 @@ export const register: Register = (on, options) => {
       const names: Record<CardId, string> = {
         limits: tr('Usage limits', 'Nutzungslimit'),
         ask: tr('Approval', 'Abnahme'),
-        agents: tr('Agents', 'Agenten'),
+        agents: agentsTitle,
+        codex: PROGRAMS.codex.name,
+        hermes: PROGRAMS.hermes.name,
+        antigravity: PROGRAMS.antigravity.name,
         ideas: tr('Suggestions', 'Vorschläge'),
         photo: tr('Project picture', 'Projektbild'),
         way: tr('Roadmap', 'Fahrplan'),
@@ -906,6 +954,41 @@ export const register: Register = (on, options) => {
 
     // Terminal, VS Code and phones: the same content as text.
     const isLoud = await chimesOn($)
+    const crewLines = (crew: Row[]) =>
+      crew.map(d => (
+        <Box key={`row-${d.id}`} flexDirection="column">
+          <Text wrap="truncate-end">
+            <Text weight="semibold" color={colorOf(d)[1]}>
+              {d.mood === 'fertig' ? '✓' : d.mood === 'fehler' ? '✗' : '●'} {d.name}
+            </Text>{' '}
+            <Text dimColor>{d.clock}</Text>
+          </Text>
+          <Text wrap="truncate-end">{d.doing}</Text>
+          <Text dimColor wrap="truncate-end">
+            {d.note}
+            {isBusy(d) && d.mood !== 'fragt' ? ` · ${restText(d.rest)}` : ''}
+          </Text>
+          <Button key={`look-${d.id}`} label={d.id === chosen ? tr('Less', 'Weniger') : 'Details'} plain dimColor onPress={() => look(d.id)} />
+          {detailsOf(d.id)}
+        </Box>
+      ))
+    const itemLines = (items: Item[]) =>
+      items.map(x => {
+        const line = [`${ITEM_MARK[x.state]} ${x.title}`, x.clock].filter(Boolean).join(' · ')
+        const { agentId } = x
+        if (agentId === undefined)
+          return (
+            <Text key={`item-${x.id}`} dimColor={x.state !== 'offen'} wrap="truncate-end">
+              {line}
+            </Text>
+          )
+        return (
+          <Box key={`item-${x.id}`} flexDirection="column">
+            <Button key={`look-${agentId}`} label={line} plain dimColor onPress={() => look(agentId)} />
+            {detailsOf(agentId)}
+          </Box>
+        )
+      })
     return (
       <Box flexDirection="column" gap={1}>
         <Box flexDirection="column">
@@ -926,45 +1009,21 @@ export const register: Register = (on, options) => {
         </Box>
         <Box flexDirection="column">
           <Box flexDirection="row" justifyContent="space-between" gap={1}>
-            <Text weight="semibold">{tr('Agents', 'Agenten')} · {count}</Text>
+            <Text weight="semibold">{agentsTitle} · {count}</Text>
             <Button key="chimes" label={isLoud ? tr('Tone on', 'Hinweiston an') : tr('Tone off', 'Hinweiston aus')} plain dimColor onPress={() => toggleChimes($)} />
           </Box>
-          {crew.map(d => (
-            <Box key={`row-${d.id}`} flexDirection="column">
-              <Text wrap="truncate-end">
-                <Text weight="semibold" color={ROLE[d.role].color[1]}>
-                  {d.mood === 'fertig' ? '✓' : d.mood === 'fehler' ? '✗' : '●'} {d.name}
-                </Text>{' '}
-                <Text dimColor>{d.clock}</Text>
-              </Text>
-              <Text wrap="truncate-end">{d.doing}</Text>
-              <Text dimColor wrap="truncate-end">
-                {d.note}
-                {isBusy(d) && d.mood !== 'fragt' ? ` · ${restText(d.rest)}` : ''}
-              </Text>
-              <Button key={`look-${d.id}`} label={d.id === chosen ? tr('Less', 'Weniger') : 'Details'} plain dimColor onPress={() => look(d.id)} />
-              {detailsOf(d.id)}
-            </Box>
-          ))}
+          {crewLines(crew)}
           {work.done.length > done.length && <Text dimColor>+ {work.done.length - done.length} {tr('done earlier', 'frühere fertig')}</Text>}
-          {[...done, ...next].map(x => {
-            const line = [`${ITEM_MARK[x.state]} ${x.title}`, x.clock].filter(Boolean).join(' · ')
-            const { agentId } = x
-            if (agentId === undefined)
-              return (
-                <Text key={`item-${x.id}`} dimColor={x.state !== 'offen'} wrap="truncate-end">
-                  {line}
-                </Text>
-              )
-            return (
-              <Box key={`item-${x.id}`} flexDirection="column">
-                <Button key={`look-${agentId}`} label={line} plain dimColor onPress={() => look(agentId)} />
-                {detailsOf(agentId)}
-              </Box>
-            )
-          })}
+          {itemLines([...done, ...next])}
           {work.next.length > next.length && <Text dimColor>+ {work.next.length - next.length} {tr('more open', 'weitere offen')}</Text>}
         </Box>
+        {teams.map(({ by, name, color, crew, work, count }) => (
+          <Box key={`team-${by}`} flexDirection="column">
+            <Text weight="semibold" color={color[1]}>{name} · {count}</Text>
+            {crewLines(crew)}
+            {itemLines(work.done.slice(-5))}
+          </Box>
+        ))}
         {offers}
         {asks && <Button key="accept" label={`${asks.stretch.name}: ${tr('approve', 'abnehmen')}`} variant="primary" onPress={() => accept(asks)} />}
         {way && roadmapView(ui, way)}
