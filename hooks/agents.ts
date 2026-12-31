@@ -63,7 +63,7 @@ export const roleOf = (type: string, description: string, prompt: string): Role 
 }
 
 /** What an agent is called: its trade, with a number from the second of a kind on. */
-export const nameOfAgent = (a: Agent): string => `${roleName(a.role ?? 'allround')}${(a.nr ?? 1) > 1 ? ` ${a.nr}` : ''}`
+export const nameOfAgent = (a: Agent): string => `${a.by ? `${a.by} · ` : ''}${roleName(a.role ?? 'allround')}${(a.nr ?? 1) > 1 ? ` ${a.nr}` : ''}`
 
 /** The next free number for an agent of this trade in the current task. */
 export const nextNr = (agents: Agent[], { id, role }: Pick<Agent, 'id' | 'role'>): number =>
@@ -224,7 +224,7 @@ export const rowsOf = (
     rows.push({
       id: a.id,
       role: a.role ?? 'allround',
-      mood: isAsked(a.id) && isRunning ? 'fragt' : isRunning ? moodAt(running.find(c => c.agentId === a.id)) : a.state === 'fertig' ? 'fertig' : 'fehler',
+      mood: isAsked(a.id) && isRunning ? 'fragt' : isRunning ? (a.by ? 'arbeitet' : moodAt(running.find(c => c.agentId === a.id))) : a.state === 'fertig' ? 'fertig' : 'fehler',
       name: nameOfAgent(a),
       note: a.description,
       doing: isAsked(a.id) && isRunning

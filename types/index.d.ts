@@ -48,6 +48,8 @@ export type Agent = {
   state: 'läuft' | 'fertig' | 'fehler'
   last: string
   type?: string
+  // The program it belongs to, where that is not Claude.
+  by?: string
   role?: Role
   // Its number among those of the same trade in this task, from 1.
   nr?: number
@@ -61,6 +63,9 @@ export type Agent = {
   // Finished before the person's newest task: no longer listed.
   isPast?: true
 }
+
+/** The agents of other programs at work in this project, and what they did. */
+export type Others = { agents: Agent[]; calls: Call[] }
 
 /** A next step an agent proposed, for the person to pick. */
 export type Suggestion = { id: string; text: string; from: string; role: Role; isPicked: boolean }
@@ -158,6 +163,7 @@ declare module 'claude-code' {
       calls: Call[]
       plan: Step[]
       agents: Agent[]
+      others: Others
       suggestions: Suggestion[]
       selected: string
       isWorkWide: boolean

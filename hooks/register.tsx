@@ -17,6 +17,8 @@ import { BELL_W, QUICK, bellSvg, chime, chimesOn, loadChimes, toggleChimes } fro
 import { GAP, roomOf, shareOut } from './layout'
 import { ARROW_W, EMPTY_H, arrowSvg, emptySvg, heightOf, leaf, openPhoto, photoNow, photoSvg, watchPhotos } from './photo'
 import { canvasOf, drawsPictures } from './cells'
+import { forgetOver, othersNow, watchCodex } from './codex'
+import { learn, loadDurations, typicalNow } from './durations'
 import { SHIFT_W, arranged, loadOrder, resetOrder, shift, shiftArrows } from './order'
 import type { Telling } from './roadmap'
 import { ASK_H, acceptText, askSvg, isWayWide, readRoadmap, roadmapNow, roadmapView, waitingIn, wayAlt, wayCard, widenWay } from './roadmap'
@@ -35,8 +37,6 @@ const selected = atom({ plugin: 'live-status', key: 'selected' } as const, '')
 const isWorkWide = atom({ plugin: 'live-status', key: 'isWorkWide' } as const, false)
 // Whether the person has sent something since the last turn began.
 const isNewTask = atom({ plugin: 'live-status', key: 'isNewTask' } as const, false)
-// How long the last agents of each type took, in milliseconds; kept across sessions in the store.
-const typical = atom({ plugin: 'live-status', key: 'typical' } as const, {})
 const usage = atom({ plugin: 'live-status', key: 'usage' } as const, { model: '' })
 const now = atom({ plugin: 'live-status', key: 'now' } as const, 0)
 // Not kept in the session's state: a reload is to bring the panel back.
@@ -155,26 +155,9 @@ async function openOnce($: EngineInterface): Promise<void> {
 // Whether the panel is to be seen: opened unasked, it waits undrawn where a terminal is too narrow for it.
 const isPanelShown = async ($: EngineInterface): Promise<boolean> => (await $.ui.panes()).some(p => p.id === PANE && p.isPlaced)
 
-const DURATIONS = 'durations'
-
-const durationsIn = (kept: unknown): Record<string, number[]> => {
-  if (!kept || typeof kept !== 'object') return {}
-  return Object.fromEntries(
-    Object.entries(kept).map(([type, list]) => [type, Array.isArray(list) ? list.filter(n => typeof n === 'number') : []]),
-  )
-}
-
 // What each agent handed in as its report. Where it does so with a tool, its last answer is empty or a mere aside.
 const HANDS_IN = 'SubagentHandback'
 const handedIn = new Map<string, string>()
-
-// Remembers how long an agent took, so that the next of its type can be estimated.
-async function learn($: EngineInterface, type: string, ms: number): Promise<void> {
-  const kept = durationsIn(await $.store.get(DURATIONS))
-  const next = { ...kept, [type]: [...(kept[type] ?? []), ms].slice(-15) }
-  await $.store.set(DURATIONS, next)
-  await update($, typical, () => next)
-}
 
 // An agent's own words on how far it is.
 async function hearProgress($: EngineInterface, id: string, said: string): Promise<void> {
@@ -279,12 +262,12 @@ export const register: Register = (on, options) => {
       argumentHint: '[en|de|auto|reset]',
     })
     await measure($)
-    const learned = durationsIn(await $.store.get(DURATIONS))
-    await update($, typical, () => learned)
+    await loadDurations($)
     // Version 0.4 kept what each session did under these keys.
     for (const key of await $.store.keys()) if (key.startsWith('session:')) await $.store.delete(key)
     void openOnce($)
     void watchPhotos($)
+    void watchCodex($)
     void readRoadmap($)
     void settleAgents($).catch(() => undefined)
     await loadChimes($)
@@ -293,7 +276,7 @@ export const register: Register = (on, options) => {
     $.clock.every(1000, () => {
       void (async () => {
         const s = await read($, status)
-        const list = await read($, agents)
+        const list = [...(await read($, agents)), ...(await othersNow($)).agents]
         const at = await $.clock.now()
         const before = await read($, now)
         const isIdle = s.phase === 'bereit' && !list.some(a => a.state === 'läuft' || isLingering(a, at - 2000))
@@ -355,6 +338,7 @@ export const register: Register = (on, options) => {
     if (e.agentId === undefined) {
       void openOnce($)
       void watchPhotos($)
+      void watchCodex($)
       void readRoadmap($)
       void settleAgents($).catch(() => undefined)
       const at = await $.clock.now()
@@ -363,6 +347,7 @@ export const register: Register = (on, options) => {
       await update($, calls, list => (list.some(c => c.state === 'läuft' && c.agentId === undefined) ? list.filter(c => c.state !== 'läuft' || c.agentId !== undefined) : list))
       if (await read($, isNewTask)) {
         await update($, isNewTask, () => false)
+        await forgetOver($)
         await update($, agents, list => list.map(a => (a.state === 'läuft' ? a : { ...a, isPast: true as const })))
         // A finished plan goes; of an unfinished one what is left stays.
         await update($, plan, prev =>
@@ -542,9 +527,11 @@ export const register: Register = (on, options) => {
     const ui = $.ui.resolve(e)
     const { Box, Text } = ui
     const s = await read($, status)
-    const all = (await read($, calls)).filter(c => !isBookkeeping(c.tool))
+    const other = await othersNow($)
+    const all = [...(await read($, calls)).filter(c => !isBookkeeping(c.tool)), ...other.calls]
     const steps = await read($, plan)
-    const allSubs = await read($, agents)
+    const own = await read($, agents)
+    const allSubs = [...own, ...other.agents]
     const u = await read($, usage)
     // A terminal that shows pictures gets the app's cards. There a clock goes on in steps, since each is a drawing of its own.
     const cell = await read($, { plugin: 'engine', key: 'cellPixels' } as const)
@@ -557,10 +544,10 @@ export const register: Register = (on, options) => {
 
     const limits = limitRows(u.limits ?? [], at)
     const forecast = forecastOf(u.limits ?? [], at)
-    const using = isUsing(s, allSubs)
+    const using = isUsing(s, own)
 
     const running = all.filter(c => c.state === 'läuft').reverse()
-    const crew = rowsOf(s, steps, running, allSubs, await read($, typical), at)
+    const crew = rowsOf(s, steps, running, allSubs, await typicalNow($), at)
     const waiting = crew.filter(d => d.mood === 'fragt').length
     const atWork = crew.filter(isBusy).length - waiting
     const work = workOf(allSubs, steps, crew[0]?.mood !== 'schläft', at)
@@ -592,7 +579,8 @@ export const register: Register = (on, options) => {
       const agent = allSubs.find(a => a.id === id)
       const own = all.filter(c => (isMain ? c.agentId === undefined : c.agentId === id))
       const model = isMain ? u.model : (agent?.model ?? '')
-      return { isMain, agent, own, model }
+      // Only a conversation of Claude's own can be opened here.
+      return { isMain, canView: !isMain && !agent?.by, agent, own, model }
     }
     const viewAgent = async (id: string) => {
       const { deny } = await $.ui.view({ agentId: id })
@@ -600,7 +588,7 @@ export const register: Register = (on, options) => {
     }
     const detailsOf = (id: string) => {
       if (id !== chosen) return null
-      const { isMain, agent, own, model } = about(id)
+      const { isMain, canView, agent, own, model } = about(id)
       return (
         <Box flexDirection="column" paddingLeft={1}>
           <Text wrap="wrap">{(isMain ? s.prompt : agent?.task) || tr('No task text known.', 'Kein Auftragstext bekannt.')}</Text>
@@ -609,7 +597,7 @@ export const register: Register = (on, options) => {
           </Text>
           {agent?.report ? <Text wrap="wrap">{tr('Result', 'Ergebnis')}: {agent.report}</Text> : null}
           {own.slice(-3).reverse().map(row)}
-          {!isMain && (
+          {canView && (
             <Button
               key={`view-${id}`}
               label={tr('View conversation', 'Gespräch ansehen')}
@@ -684,7 +672,7 @@ export const register: Register = (on, options) => {
       const isBeside = hasRoom(W - BELL_W + PAD, agentsTitle, count, agentsPercent)
       const countBelow = isBeside ? '' : count
       const noteOf = (id: string, link: Link) => {
-        const { isMain, agent, own, model } = about(id)
+        const { isMain, canView, agent, own, model } = about(id)
         const lines: Line[] = [
           { text: (isMain ? s.prompt : agent?.task) || tr('No task text known.', 'Kein Auftragstext bekannt.'), most: 8 },
           { text: `${modelName(model)} · ${isMain ? s.calls : own.length} ${tr('calls', 'Aufrufe')}`, look: 'dim' },
@@ -696,15 +684,15 @@ export const register: Register = (on, options) => {
             }),
           ),
         ]
-        return { ...noteSvg(W, lines, link), isMain, alt: lines.map(l => l.text).join('. ') }
+        return { ...noteSvg(W, lines, link), canView, alt: lines.map(l => l.text).join('. ') }
       }
       const notesOf = (id: string, link: Link) => {
         if (id !== chosen) return null
-        const { isMain, ...note } = noteOf(id, link)
+        const { canView, ...note } = noteOf(id, link)
         return (
           <Box flexDirection="column">
             <Svg source={note.source} alt={note.alt} width={W} height={note.height} />
-            {!isMain && (
+            {canView && (
               <Button key={`view-${id}`} label={tr('View conversation', 'Gespräch ansehen')} plain onPress={() => viewAgent(id)}>
                 <Svg source={pillSvg(W, tr('View conversation', 'Gespräch ansehen'), { link })} alt={tr('View conversation', 'Gespräch ansehen')} width={W} height={PILL_H} />
               </Button>
@@ -726,7 +714,7 @@ export const register: Register = (on, options) => {
       const rows = (isFolded ? 1 : 0) + behind.length
       const isNoted = crew.some(d => d.id === chosen) || behind.some(x => x.agentId !== undefined && x.agentId === chosen)
       const noted = isNoted ? noteOf(chosen, { up: true, down: true }) : null
-      const agentsHeight = HEAD_H + tallyHeight(work.bar, countBelow) + rows * ITEM_H + crew.length * ROW_H + FOOT_H + (noted ? noted.height + (noted.isMain ? 0 : PILL_H) : 0)
+      const agentsHeight = HEAD_H + tallyHeight(work.bar, countBelow) + rows * ITEM_H + crew.length * ROW_H + FOOT_H + (noted ? noted.height + (noted.canView ? PILL_H : 0) : 0)
       const ideasHeight = offered.length ? HEAD_H + offered.reduce((n, x) => n + x.height, 0) + PILL_H + FOOT_H : 0
       const heights = [limitsHeight(limits, forecast), asks ? ASK_H : 0, agentsHeight, ideasHeight, isEmpty ? EMPTY_H : 0].filter(h => h > 0)
       const others = heights.reduce((n, h) => n + h, 0) + GAP * (heights.length - 1 + (picture ? 1 : 0) + (way ? 1 : 0))
@@ -999,7 +987,7 @@ export const register: Register = (on, options) => {
     const steps = await read($, plan)
     const at = Math.max(await read($, now), await $.clock.now(), s.turnStartedAt)
     if (e.surface !== 'desktop') textDrawnAt = at
-    const helpers = (await read($, agents)).filter(a => a.state === 'läuft').length
+    const helpers = [...(await read($, agents)), ...(await othersNow($)).agents].filter(a => a.state === 'läuft').length
     const crew = helpers ? `${helpers} ${helpers === 1 ? 'Agent' : tr('agents', 'Agenten')}` : ''
     const doing = current ? [nameOf(current.tool), current.detail].filter(Boolean).join(' · ') : ''
     const details = (

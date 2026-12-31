@@ -22,8 +22,9 @@ claude plugin install live-status --marketplace kromminga15-prog/Claude-Live-Sta
 
 In der Desktop-App: **+** neben dem Eingabefeld → **Plugins** → **Add marketplace** → `kromminga15-prog/Claude-Live-Status` → **Add plugin**.
 
-## Neu in 1.12.0
+## Neu in 1.13.0
 
+- Unter Linux stehen Codex-Sitzungen, die im Projekt arbeiten, mit bei den Agenten.
 - Unter Linux zeigen kitty und Ghostty das Panel mit den Karten der Desktop-App, auch mit den Bildern des Projekts, und der Hinweiston ist zu hören.
 - In einem schmalen Terminal zeigt schon das erste `/live-status` das Panel; bisher hieß es „ausgeblendet“.
 
@@ -65,6 +66,7 @@ Leg eine Datei `docs/roadmap.json` in dein Projekt, das Beispiel steht in der [e
 
 - Es läuft in der **Desktop-App unter Windows und auf dem Mac**, beide werden voll unterstützt. Anderswo kann das Panel anders aussehen; Terminal und andere Oberflächen zeigen denselben Inhalt als Text, ohne die Pfeile für die Reihenfolge.
 - **Unter Linux** ist es für das Terminal gemacht. In kitty und Ghostty siehst du die Karten der Desktop-App, nur stehen die Figuren still, die Uhren gehen alle fünf Sekunden weiter, und Clawd über dem Eingabefeld fehlt; jedes andere Terminal zeigt den Text. Die Karten brauchen `gdk-pixbuf-thumbnailer` mit SVG-Unterstützung (unter Debian und Ubuntu die Pakete `libgdk-pixbuf2.0-bin` und `librsvg2-common`), die Bilder des Projekts ImageMagick und der Hinweiston `paplay`, `pw-play` oder `aplay`. Von selbst öffnet sich das Panel ab 144 Spalten, und ab 110 mit deiner ersten Nachricht; `/live-status` öffnet es bei jeder Breite.
+- **Codex unter Linux:** Das Panel zeigt die Codex-Sitzungen, die im Ordner des Projekts oder in einem anderen Worktree seines Repositorys arbeiten, egal wie sie gestartet wurden. Dafür liest es die Aufzeichnungen, die Codex in `~/.codex/sessions` (oder `CODEX_HOME`) ablegt; es fragt Codex nichts und kostet keine Tokens. Was Codex tut, erscheint, sobald ein Schritt vorbei ist.
 - **Projektbilder** findet es in jedem Ordner außer deinem Benutzerordner und ganzen Laufwerken. Ein mitlaufendes Skript (PowerShell unter Windows, zsh auf dem Mac, bash unter Linux) sucht sie in deinem Projektordner. Die Bilder bleiben auf deinem Rechner.
 - **Agenten werden um Auskunft gebeten.** Das Plugin hängt an jeden Auftrag eines Unteragenten eine kurze Notiz mit der Bitte um eine Fortschrittszeile und mögliche Vorschläge. Daher kommen die Prozente, und das kostet je Agent ein paar zusätzliche Tokens.
 - Die Restzeit ist eine Schätzung.

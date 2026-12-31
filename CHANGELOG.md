@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.0 (2026-12-31)
+
+- **New (Linux):** Codex sessions at work in the project, or in another worktree of its repository, stand among the agents, with their task, what they do and the time left. The panel only reads the records Codex keeps in `~/.codex`.
+
 ## 1.12.0 (2026-12-30)
 
 - **New (Linux):** kitty and Ghostty show the cards of the desktop app instead of text, with their buttons and the project's pictures.
