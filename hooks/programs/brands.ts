@@ -1,7 +1,7 @@
 // The other programs whose agents the panel can show. Each has a card of its own, with its color and its logo.
 // The logos are from lobe-icons (MIT, see licenses). They are marks of their owners and only say which program it is.
-import type { ProgramId } from '../types'
-import type { Pair } from './draw'
+import type { ProgramId } from '../../types'
+import type { Pair } from '../draw'
 
 /** A logo is drawn on a field of 24 by 24. */
 export const PROGRAMS: Record<ProgramId, { name: string; color: Pair; logo: string }> = {

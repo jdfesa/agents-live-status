@@ -2,8 +2,8 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 import { isLingering } from './agents/rows'
-import { othersNow } from './codex'
 import { REDRAW } from './draw'
+import { othersNow } from './programs/follow'
 import { agentsNow, statusNow } from './state'
 
 const now = atom({ plugin: 'live-status', key: 'now' } as const, 0)

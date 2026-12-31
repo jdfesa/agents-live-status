@@ -22,7 +22,7 @@
 - Aim for less than 200 lines a file. Split before you add to one that is longer. `hooks/clawd/` is the exception: it comes from another project, and is kept as it is there.
 - Keep what is worked out (pure functions from values to values or drawings) apart from what talks to Claude Code (functions that take `$`).
 - Put a test beside what it tests: `hooks/plan.ts` and `hooks/plan.test.tsx`. What tests share is in `hooks/test-kit.ts`.
-- Run `claude plugin test .`, `bash hooks/photo-linux.test.sh`, `bash hooks/codex-linux.test.sh` and `claude plugin validate .` before each commit.
+- Run `claude plugin test .`, `bash hooks/photo-linux.test.sh`, `bash hooks/programs/follow-linux.test.sh` and `claude plugin validate .` before each commit.
 
 Where things are, in `hooks/`:
 
@@ -33,7 +33,7 @@ Where things are, in `hooks/`:
 | `events/` | hears Claude Code, and changes that state |
 | `agents/` | what an agent is, how far it is, and its figure |
 | `panel/` | draws: `view.ts` gathers once, then `cards.tsx` or `text.tsx` |
-| `codex.ts`, `codex-linux.sh`, `programs.ts` | the agents of other programs |
+| `programs/` | the agents of other programs: `brands.ts` has name, color and logo, `follow.ts` hears `follow-linux.sh`, and each program has a reader (`codex.ts`) and its part of the script (`codex.sh`) |
 | `draw.ts` | the drawing helpers every card uses |
 
 Two rules of the engine, or the plugin does not load:

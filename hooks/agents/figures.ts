@@ -2,7 +2,7 @@
 // A figure's markup holds no clock, so it stays the same from second to second and its animation runs on undisturbed.
 import type { Mood, ProgramId, Role } from '../../types'
 import { GREEN, PAD, RED, rail, slab, svg } from '../draw'
-import { PROGRAMS } from '../programs'
+import { PROGRAMS } from '../programs/brands'
 import { ROLE } from './roles'
 
 const TILE_W = 74

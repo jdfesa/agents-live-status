@@ -20,8 +20,8 @@ for (const term of ['xterm-kitty', 'xterm-256color'])
     })
     let started = ''
     on('process.spawn', async function* (_: unknown, e: any) {
-      if (JSON.stringify(e).includes('codex-linux.sh')) {
-        const said = (payload: object) => `CODEX\ts1\tlogin-form\t${JSON.stringify({ timestamp: new Date().toISOString(), type: 'event_msg', payload })}\n`
+      if (JSON.stringify(e).includes('follow-linux.sh')) {
+        const said = (payload: object) => `codex\ts1\tlogin-form\t${JSON.stringify({ timestamp: new Date().toISOString(), type: 'event_msg', payload })}\n`
         yield { stream: 'stdout', text: said({ type: 'task_started' }) + said({ type: 'item_completed', item: { type: 'UserMessage', content: [{ text: 'Fix the form' }] } }) }
         return { value: { code: 0, signal: null } }
       }

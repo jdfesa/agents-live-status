@@ -1,7 +1,7 @@
 // What an agent is: the subject it works on, with its name and its color.
 import type { Agent, Role, Row } from '../../types'
 import type { Pair } from '../draw'
-import { PROGRAMS } from '../programs'
+import { PROGRAMS } from '../programs/brands'
 
 export const ROLE: Record<Role, { name: string; color: Pair }> = {
   lead: { name: 'Claude · Project lead', color: ['#c4572f', '#f0906b'] },

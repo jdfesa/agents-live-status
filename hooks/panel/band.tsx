@@ -2,9 +2,9 @@
 import type { On } from 'claude-code'
 import type { Call, Phase, Status, Step } from '../../types'
 import { clockNow, drewText } from '../clock'
-import { othersNow } from '../codex'
 import { PHASE_COLOR, fit, isBookkeeping, labelOf, nameOf, spinner, svg, text, ticking, time, widthOf } from '../draw'
 import { noteRoom, showPane } from '../pane'
+import { othersNow } from '../programs/follow'
 import { agentsNow, callsNow, planNow, statusNow } from '../state'
 
 export const BAND_H = 26

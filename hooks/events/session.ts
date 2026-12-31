@@ -2,13 +2,13 @@
 import type { EngineInterface, On } from 'claude-code'
 import { loadChimes } from '../chime'
 import { setClock, tick } from '../clock'
-import { watchCodex } from '../codex'
 import { addCommand } from '../command'
 import { loadDurations } from '../durations'
 import { loadOrder } from '../order'
 import { mayOpenAgain, openOnce } from '../pane'
 import { apart } from '../parts'
 import { watchPhotos } from '../photo'
+import { followOthers } from '../programs/follow'
 import { readRoadmap } from '../roadmap'
 import { changeUsage } from '../state'
 import { settleAgents } from './spawns'
@@ -24,7 +24,7 @@ export async function measure($: EngineInterface): Promise<void> {
 export function lookAround($: EngineInterface): void {
   void openOnce($)
   void watchPhotos($)
-  void watchCodex($)
+  void followOthers($)
   void readRoadmap($)
   void settleAgents($).catch(() => undefined)
 }
