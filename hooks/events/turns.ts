@@ -44,7 +44,7 @@ async function beginTurn($: EngineInterface, text: string): Promise<void> {
   await changeCalls($, list => (list.some(c => c.state === 'running' && c.agentId === undefined) ? list.filter(c => c.state !== 'running' || c.agentId !== undefined) : list))
   if (await read($, isNewTask)) await clearAway($)
   const stepsBefore = doneIn(await planNow($))
-  await changeStatus($, prev => ({ phase: 'waiting', prompt: short(text, 140) || prev.prompt, turnStartedAt: at, calls: 0, outcome: '', stepsBefore }))
+  await changeStatus($, prev => ({ phase: 'waiting', prompt: (/^<(agent-message|task-notification)\b/.test(text) ? '' : short(text, 140)) || prev.prompt, turnStartedAt: at, calls: 0, outcome: '', stepsBefore }))
 }
 
 async function endTurn($: EngineInterface, reason: 'answer' | 'aborted' | 'refusal' | 'error', at: number): Promise<void> {

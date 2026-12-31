@@ -18,7 +18,8 @@ export type Share = { picture: number; way: number }
 export const shareOut = (room: number, picture: number, ways: number[]): Share => {
   const least = Math.round(picture * 0.6)
   const last = Math.max(0, ways.length - 1)
-  for (const [way, height] of ways.entries()) {
+  // Without a road map the picture may have all of it.
+  for (const [way, height] of (ways.length ? ways : [0]).entries()) {
     const floor = way === last ? least : way === 0 ? picture : Math.round(picture * 0.8)
     if (room - height >= floor) return { picture: Math.min(picture, Math.floor(room - height)), way }
   }
