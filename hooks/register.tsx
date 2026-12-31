@@ -15,8 +15,8 @@ import { chooseLanguage, loadLanguage, percentText, tr } from './lang'
 import { apart } from './parts'
 import { BELL_W, QUICK, bellSvg, chime, chimesOn, loadChimes, toggleChimes } from './chime'
 import { GAP, roomOf, shareOut } from './layout'
-import { ARROW_W, EMPTY_H, arrowSvg, cellsOf, emptySvg, heightOf, leaf, openPhoto, photoNow, photoSvg, watchPhotos } from './photo'
-import { osName } from './system'
+import { ARROW_W, EMPTY_H, arrowSvg, emptySvg, heightOf, leaf, openPhoto, photoNow, photoSvg, watchPhotos } from './photo'
+import { canvasOf, drawsPictures } from './cells'
 import { SHIFT_W, arranged, loadOrder, resetOrder, shift, shiftArrows } from './order'
 import type { Telling } from './roadmap'
 import { ASK_H, acceptText, askSvg, isWayWide, readRoadmap, roadmapNow, roadmapView, waitingIn, wayAlt, wayCard, widenWay } from './roadmap'
@@ -41,6 +41,9 @@ const usage = atom({ plugin: 'live-status', key: 'usage' } as const, { model: ''
 const now = atom({ plugin: 'live-status', key: 'now' } as const, 0)
 // Not kept in the session's state: a reload is to bring the panel back.
 let hasOpened = false
+
+// Whether a pane has room beside the conversation in this terminal; else it would stand above the prompt.
+let isRoomBeside = false
 
 // When a surface that shows its clocks as text last drew.
 let textDrawnAt = 0
@@ -343,6 +346,8 @@ export const register: Register = (on, options) => {
   on('prompt.submit', ($, e, next) => apart($, 'Panel', e, next, async pass => {
     const isPersons = !AUTOMATIC.includes(e.origin.kind)
     if (isPersons && !e.isMeta && !e.command) await update($, isNewTask, () => true)
+    // Opened unasked, the panel waits undrawn in a terminal of less than 144 columns; with the person's own message it may show.
+    if (isPersons && isRoomBeside && (await $.ui.panes()).some(p => p.id === PANE && !p.isPlaced)) await $.ui.open({ id: PANE, title: tr('Live status', 'Live-Status') })
     return pass(e)
   }))
 
@@ -541,9 +546,14 @@ export const register: Register = (on, options) => {
     const steps = await read($, plan)
     const allSubs = await read($, agents)
     const u = await read($, usage)
+    // A terminal that shows pictures gets the app's cards. There a clock goes on in steps, since each is a drawing of its own.
+    const cell = await read($, { plugin: 'engine', key: 'cellPixels' } as const)
+    const canvas = e.surface === 'terminal' && (await drawsPictures($)) ? canvasOf($, $.ui.resolve(e), e.props.bodyColumns || 40, cell) : null
+    const STEP = canvas ? 5000 : 1
     // Reading `now` has the panel redrawn with it; the time itself is asked for, since the last tick may be a while ago.
-    const at = Math.max(await read($, now), await $.clock.now(), s.turnStartedAt)
-    if (e.surface !== 'desktop') textDrawnAt = at
+    const clock = Math.max(await read($, now), await $.clock.now())
+    const at = Math.max(Math.floor(clock / STEP) * STEP, s.turnStartedAt)
+    if (e.surface !== 'desktop') textDrawnAt = clock
 
     const limits = limitRows(u.limits ?? [], at)
     const forecast = forecastOf(u.limits ?? [], at)
@@ -649,15 +659,16 @@ export const register: Register = (on, options) => {
       </Box>
     )
 
-    if (e.surface === 'desktop' && 'Svg' in ui) {
-      const { Svg } = ui
+    const app = canvas ?? (e.surface === 'desktop' && 'Svg' in ui ? ui : null)
+    if (app) {
+      const { Svg, Box, Button } = app
       // How wide a column of the pane is depends on the system's font: about 9 pixels on a Mac, a little over 7.5 on Windows
       // (measured: 51 columns are 388 pixels, 65 are 493). Drawn too wide, a card is made smaller or cut off at the right.
       // Where the system is another or not known, 8 is a guess.
       const { platform } = (await $.session.info().catch(() => undefined)) ?? {}
       const isWindows = platform === 'windows'
       const columns = e.props.bodyColumns || 40
-      const W = Math.max(240, platform === 'macos' ? Math.min(1600, columns * 9 - 2) : isWindows ? Math.min(1600, Math.floor(columns * COLUMN) + INTO_LEFT + INTO_RIGHT) : Math.min(720, columns * 8 - 8))
+      const W = canvas ? canvas.width : Math.max(240, platform === 'macos' ? Math.min(1600, columns * 9 - 2) : isWindows ? Math.min(1600, Math.floor(columns * COLUMN) + INTO_LEFT + INTO_RIGHT) : Math.min(720, columns * 8 - 8))
       const words = W - FIGURE_W
       const picture = await photoNow($)
       const isLoud = await chimesOn($)
@@ -728,6 +739,8 @@ export const register: Register = (on, options) => {
       // With every step of the road map asked for it scrolls anyway: then the picture stays whole.
       const share = isAll ? { picture: full, way: 0 } : shareOut(free, full, ways.map(c => c.height))
       const card = ways[share.way]
+      // A terminal's pane that is too full jumps to its end: there the picture gives way.
+      const isTooFull = canvas !== null && share.picture + (card?.height ?? 0) > free
       const last = rows + crew.length + next.length + (more > 0 ? 1 : 0) - 1
       const linkAt = (i: number): Link => ({ up: i > 0, down: i < last })
 
@@ -838,7 +851,7 @@ export const register: Register = (on, options) => {
             </Box>
           ),
         } : null,
-        photo: !picture ? (isEmpty ? { height: EMPTY_H, draw: () => <Svg source={emptySvg(W)} alt={tr('Project picture: none found yet', 'Projektbild: noch keines gefunden')} width={W} height={EMPTY_H} /> } : null) : {
+        photo: isTooFull ? null : !picture ? (isEmpty ? { height: EMPTY_H, draw: () => <Svg source={emptySvg(W)} alt={tr('Project picture: none found yet', 'Projektbild: noch keines gefunden')} width={W} height={EMPTY_H} /> } : null) : {
           height: share.picture,
           draw: () => (
             <Box flexDirection="column">
@@ -883,7 +896,7 @@ export const register: Register = (on, options) => {
       }
       const labelOf = (id: CardId, by: 1 | -1): string => `${names[id]}: ${by < 0 ? tr('move up', 'nach oben') : tr('move down', 'nach unten')}`
 
-      return (
+      const panel = (
         <Box flexDirection="column" gap="sm" {...(isWindows ? { alignItems: 'center' as const, marginLeft: -INTO_LEFT / COLUMN, marginRight: -INTO_RIGHT / COLUMN } : {})}>
           {ids.map((id, i) => (
             <Box key={`card-${id}`} flexDirection="column">
@@ -899,22 +912,12 @@ export const register: Register = (on, options) => {
           ))}
         </Box>
       )
+      const drawn = canvas ? await canvas.paint(panel) : panel
+      if (drawn) return drawn
     }
 
     // Terminal, VS Code and phones: the same content as text.
     const isLoud = await chimesOn($)
-    // Only a terminal draws a picture here, and only as a PNG, which Linux's script alone hands over.
-    const newest = e.surface === 'terminal' ? await photoNow($) : null
-    const picture = newest && (await osName($)) === 'linux' ? newest : null
-    const cell = picture && (await read($, { plugin: 'engine', key: 'cellPixels' } as const))
-    // The rows of everything else, about, and 9 for titles, gaps and arrows. The picture gets what is left: a pane that is
-    // too full jumps to its end, and the limits would be out of sight.
-    const taken = 9 + Math.max(1, limits.length) + crew.length * 4 + done.length + next.length + (asks ? 2 : 0) + (ideas.length ? 4 + ideas.length * 3 : 0)
-      + (way ? 5 + way.stretches.reduce((n, x) => n + (x.state === 'fertig' ? 1 : 2 + x.steps.length), 0) : 0)
-    const free = (e.props.scroll?.bodyRows || Infinity) - taken
-    // One column at the left is the button's own.
-    const box = picture && free >= 6 && cellsOf(picture, Math.max(1, (e.props.bodyColumns || 40) - 1), free, cell ? cell.height / cell.width : 2)
-    const { Image } = ui
     return (
       <Box flexDirection="column" gap={1}>
         <Box flexDirection="column">
@@ -976,24 +979,13 @@ export const register: Register = (on, options) => {
         </Box>
         {offers}
         {asks && <Button key="accept" label={`${asks.stretch.name}: ${tr('approve', 'abnehmen')}`} variant="primary" onPress={() => accept(asks)} />}
-        {picture && box && (
-          <Box flexDirection="column">
-            <Text weight="semibold">{tr('Project picture', 'Projektbild')}{picture.count > 1 ? ` · ${picture.index + 1} / ${picture.count}` : ''}</Text>
-            <Button key="photo-open" label={tr('Open the picture in full size', 'Bild groß öffnen')} plain onPress={() => openPhoto($, picture.path)}>
-              <Image source={{ png: picture.data }} columns={box.columns} rows={box.rows} alt={short(fileName(picture.path), 90)} />
-            </Button>
-            <Box flexDirection="row" gap={2}>
-              {picture.index > 0 && <Button key="photo-newer" label={tr('‹ Newer', '‹ Neuer')} plain dimColor onPress={() => leaf($, -1)} />}
-              {picture.index < picture.count - 1 && <Button key="photo-older" label={tr('Older ›', 'Älter ›')} plain dimColor onPress={() => leaf($, 1)} />}
-            </Box>
-          </Box>
-        )}
         {way && roadmapView(ui, way)}
       </Box>
     )
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    isRoomBeside = e.surface === 'terminal' && e.viewport?.isFullscreen === true && e.viewport.columns >= 110
     const s = await read($, status)
     if (e.props.hasSurvey || s.phase === 'bereit') return next(e)
     // Other mods' bands stay beneath this row; the engine's own placeholder is never nested.

@@ -31,13 +31,6 @@ export const photoIn = (line: string): (Photo & { data: string }) | null => {
 /** How high a picture is at this width; one taller than 16:10 is cut, a click shows all of it. */
 export const heightOf = (p: Photo, W: number): number => Math.round(Math.min(W * 0.625, (W * p.height) / p.width))
 
-/** The same in a terminal's cells, `ratio` times as high as wide, and no higher than `rows`. A terminal stretches a picture to its box, so a tall one is narrower. */
-export const cellsOf = (p: Photo, columns: number, rows: number, ratio: number): { columns: number; rows: number } => {
-  const high = Math.min(columns * 0.625, (columns * p.height) / p.width, rows * ratio)
-  const whole = (n: number): number => Math.max(1, Math.min(255, Math.round(n)))
-  return { columns: whole((high * p.width) / p.height), rows: whole(high / ratio) }
-}
-
 export type Shown = Photo & { data: string; index: number; count: number }
 
 /** The picture to draw now, and where it stands among the others; none while its bytes are not here. */

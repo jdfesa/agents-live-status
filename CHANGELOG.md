@@ -2,9 +2,10 @@
 
 ## 1.12.0 (2026-12-30)
 
-- **New (Linux):** a terminal that can draw pictures, such as kitty, shows those of the project. ImageMagick makes them small.
+- **New (Linux):** kitty and Ghostty show the cards of the desktop app instead of text, with their buttons and the project's pictures.
 - **Fixed (Linux):** the tone is now heard.
-- **New (terminal):** "Tone on" beside "Agents" turns the tone off.
+- **New (terminal):** where the panel is text, "Tone on" beside "Agents" turns the tone off.
+- **Better (terminal):** between 110 and 144 columns the panel opens with your first message; it used to wait unseen.
 - **Fixed (terminal):** where the panel was waiting for a wider terminal, the first `/live-status` said "hidden" and showed nothing.
 
 ## 1.11.1 (2026-12-28)

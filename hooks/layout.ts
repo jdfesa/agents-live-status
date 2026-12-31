@@ -1,7 +1,7 @@
 // How the panel's height is shared out, so that all of it shows without scrolling where that is possible.
 
 // A row of the pane, in pixels, on the small side: rather a little room to spare than a scroll bar.
-const ROW = 18
+export const ROW = 18
 /** The room between two cards. */
 export const GAP = 8
 

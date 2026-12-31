@@ -1,4 +1,6 @@
 import { expect, test } from 'claude-code/testing'
+import { still } from './cells'
+import { ticking } from './draw'
 import { CARDS, moved, orderIn } from './order'
 
 // The kit has it, but its types leave it out.
@@ -901,51 +903,62 @@ test('on Windows every folder is searched, but not the home folder or a whole dr
   expect(roots.length).toBe(1)
 })
 
-test('on Linux a script of its own looks for the pictures, and a terminal draws them', async ($, on) => {
-  engine(on)
-  on('session.cwd', () => ({ value: '/game' }))
-  on('session.info', () => ({ value: { platform: 'linux' } }) as any)
-  on('env.get', () => ({ value: '/home/me' }))
-  on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_ROOT: '/mod' } }))
-  let opened = ''
-  on('process.run', (_: unknown, e: any) => {
-    opened = JSON.stringify(e)
-    return { value: { exitCode: 0, stdout: '', stderr: '' } } as any
+for (const term of ['xterm-kitty', 'xterm-256color'])
+  test(`on Linux a terminal that shows pictures gets the cards of the app, another one the text (${term})`, async ($, on) => {
+    engine(on)
+    on('session.cwd', () => ({ value: '/game' }))
+    on('session.info', () => ({ value: { platform: 'linux' } }) as any)
+    on('env.get', (_: unknown, e: any) => ({ value: JSON.stringify(e).includes('TERM') ? term : '/home/me' }))
+    on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_ROOT: '/mod' } }))
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
+    let opened = ''
+    const made: string[] = []
+    on('process.run', (_: unknown, e: any) => {
+      const said = JSON.stringify(e)
+      if (!said.includes('gdk-pixbuf')) opened = said
+      else made.push(said)
+      return { value: { exitCode: 0, stdout: said.includes('gdk-pixbuf') ? png : '', stderr: '' } } as any
+    })
+    let started = ''
+    on('process.spawn', async function* (_: unknown, e: any) {
+      started = JSON.stringify(e)
+      yield { stream: 'stdout', text: `BILD\t/game/new.png\t2000\t1600\t800\t${png}\nBILD\t/game/old.png\t1000\t1600\t800\t${png}\nLISTE\t/game/new.png|2000\t/game/old.png|1000\n` }
+      return { value: { code: 0, signal: null } }
+    } as any)
+    await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
+    await shown($, 'terminal')
+    expect(started).toContain('"bash","/mod/hooks/photo-linux.sh","/game"')
+
+    const ui = await ($ as any).ui.mount({ ...PANE, surface: 'terminal' })
+    const drawn = async () => JSON.stringify(await ui.drawn())
+    if (term === 'xterm-256color') {
+      expect(await drawn()).toContain('Nutzungslimit')
+      expect(await drawn()).not.toContain('"Image"')
+      expect(made.length).toBe(0)
+      await ui.unmount()
+      return
+    }
+    // Each row of cells is filled from edge to edge: 45 columns, the first of them the button's own.
+    const rows = (JSON.parse(await drawn()).children as any[]).filter(x => x.props?.flexDirection === 'row')
+    expect(rows.length).toBeGreaterThan(3)
+    for (const row of rows) {
+      const wide = [...JSON.stringify(row).matchAll(/"columns":(\d+)/g)].reduce((n, m) => n + Number(m[1]), 0)
+      expect(wide + row.children.length).toBe(45)
+    }
+    expect(await drawn()).toContain('Bild 1 von 2')
+    await ui.press({ key: 'photo-older' })
+    expect(await drawn()).toContain('Bild 2 von 2')
+    await ui.press({ key: 'photo-open' })
+    expect(opened).toContain('/game/old.png')
+
+    // What did not change is not made again.
+    const before = made.length
+    await ui.drawn()
+    expect(made.length).toBe(before)
+    await ui.press({ key: 'look-chef' })
+    expect(await drawn()).toContain('Kein Auftragstext bekannt.')
+    await ui.unmount()
   })
-  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
-  let started = ''
-  on('process.spawn', async function* (_: unknown, e: any) {
-    started = JSON.stringify(e)
-    yield { stream: 'stdout', text: `BILD\t/game/new.png\t2000\t1600\t800\t${png}\nBILD\t/game/tall.png\t1000\t500\t2000\t${png}\nLISTE\t/game/new.png|2000\t/game/tall.png|1000\n` }
-    return { value: { code: 0, signal: null } }
-  } as any)
-  await $.session.start({ cwd: '/game', surface: 'terminal', isInteractive: true })
-  await shown($, 'terminal')
-  expect(started).toContain('"bash","/mod/hooks/photo-linux.sh","/game"')
-
-  const ui = await ($ as any).ui.mount({ ...PANE, surface: 'terminal' })
-  const drawn = async () => JSON.stringify(await ui.drawn())
-  // 44 columns; half as many pixels high as wide, in cells twice as high as wide.
-  expect(await drawn()).toMatch(/"columns":44,"rows":11/)
-  expect(await drawn()).toContain('1 / 2')
-  await ui.press({ key: 'photo-older' })
-  // A tall one keeps its shape: narrower, and no higher than 16:10.
-  expect(await drawn()).toMatch(/"columns":7,"rows":14/)
-  await ui.press({ key: 'photo-open' })
-  expect(opened).toContain('/game/tall.png')
-  await ui.unmount()
-  expect(await shown($, 'vscode')).not.toContain(png)
-
-  // In a low pane it gets the rows the rest leaves, and none where those are too few.
-  const inRows = async (bodyRows: number) => {
-    const low = await ($ as any).ui.mount({ ...PANE, props: { ...PANE.props, scroll: { offset: 0, bodyRows } }, surface: 'terminal' })
-    const tree = JSON.stringify(await low.drawn())
-    await low.unmount()
-    return tree
-  }
-  expect(await inRows(21)).toMatch(/"rows":7/)
-  expect(await inRows(18)).not.toContain(png)
-})
 
 test('on Linux the tone is played by the sound system, else by the app, and a terminal can turn it off', async ($, on) => {
   const clock = { at: 100_000 }
@@ -1003,4 +1016,33 @@ test('a panel that waits undrawn in a narrow terminal is shown by the command, n
   expect([opened, closed]).toEqual([1, 0])
   await command()
   expect([opened, closed]).toEqual([1, 1])
+})
+
+test('a panel that waits undrawn opens with the first message of the person, where it has room beside the conversation', async ($, on) => {
+  let opened = 0
+  const pane = { id: 'live-status', isPlaced: false }
+  engine(on, () => {
+    opened++
+    pane.isPlaced = true
+    return { value: { isPlaced: true } }
+  }, undefined, undefined, undefined, [pane])
+  on('prompt.submit', (_: unknown, e: any) => ({ text: e.text }))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const says = async (columns: number, kind: string) => {
+    const band = await ($ as any).ui.mount({ plugin: 'live-status', component: 'AbovePrompt', requestId: 'band', surface: 'terminal', viewport: { columns, rows: 60, isFullscreen: true }, props: { hasSurvey: false, bodyColumns: columns - 5, view: {} } }).catch(() => undefined)
+    await ($ as any).prompt.submit({ text: 'Los', wait: false, origin: { kind } })
+    await band?.unmount()
+    return opened
+  }
+  expect(await says(100, 'composer')).toBe(0)
+  expect(await says(139, 'task-notification')).toBe(0)
+  expect(await says(139, 'composer')).toBe(1)
+  expect(await says(139, 'composer')).toBe(1)
+})
+
+test('a still drawing is dark, and shows of a running clock its first second', () => {
+  const s = still(`<style>.t{fill:#000}@media (prefers-color-scheme:dark){.t{fill:#fff}.s{fill:#eee}}.x{y:1}</style>${ticking(0, 0, 5000, {})}`)
+  expect(s).toContain('.t{fill:#000}.t{fill:#fff}.s{fill:#eee}.x{y:1}')
+  expect(s).not.toContain('@media')
+  expect(s).toContain('.k0{opacity:1}')
 })
