@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.1 (2026-12-31)
+
+- **Fixed (Linux):** in kitty and Ghostty the panel could stay text, without figures, bars and pictures, until the next reload. It tried only once whether the terminal shows pictures, and that try could be broken off by the next drawing.
+
 ## 1.16.0 (2026-12-31)
 
 - **New (Linux):** a card at the end of the panel says what is left of your plans in Codex and Antigravity, for 5 hours and for the week, whether they are at work or not. It shows the programs you are signed in to, and asks them every five minutes. Asking uses nothing of a plan.

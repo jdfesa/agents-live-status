@@ -69,21 +69,26 @@ async function pngOf($: EngineInterface, source: string, size: number): Promise<
   return png
 }
 
-async function findOut($: EngineInterface): Promise<boolean> {
-  try {
-    if ((await osName($)) !== 'linux' || !/kitty|ghostty/.test((await $.env.get('TERM')) ?? '')) return false
-    await pngOf($, '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>', 8)
-    return true
-  } catch {
-    return false
-  }
+async function isPictureTerminal($: EngineInterface): Promise<boolean> {
+  return (await osName($)) === 'linux' && /kitty|ghostty/.test((await $.env.get('TERM')) ?? '')
 }
 
-let canDraw: Promise<boolean> | undefined
+// One failure says little: a drawing that a newer one overtakes has its try broken off too, and the panel would stay text.
+const TRIES = 8
+let failures = 0
+let isProven = false
 /** Whether this terminal shows pictures, and the computer can make them. */
-export function drawsPictures($: EngineInterface): Promise<boolean> {
-  canDraw ??= findOut($)
-  return canDraw
+export async function drawsPictures($: EngineInterface): Promise<boolean> {
+  if (isProven) return true
+  if (failures >= TRIES) return false
+  try {
+    if (!(await isPictureTerminal($))) return false
+    await pngOf($, '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>', 8)
+    isProven = true
+  } catch {
+    failures++
+  }
+  return isProven
 }
 
 export type Table = Pick<ElementTable<'desktop'>, 'Svg' | 'Box' | 'Button'>
