@@ -70,7 +70,7 @@ export const percentOf = (r: Roadmap): number => {
   const sum = r.stretches.reduce((n, s) => n + (s.state === 'done' ? 1 : s.state === 'running' && s.steps.length ? s.steps.filter(x => x.isDone).length / s.steps.length : 0), 0)
   const percent = r.stretches.length ? (sum / r.stretches.length) * 100 : 0
   // 100 % only once all of it is done.
-  return percent < 100 ? Math.min(99, Math.round(percent)) : 100
+  return percent === 100 && r.stretches.every(s => s.state === 'done') ? 100 : Math.min(99, Math.round(percent))
 }
 
 /** The stretch that waits for the person's word, and what comes after it. */

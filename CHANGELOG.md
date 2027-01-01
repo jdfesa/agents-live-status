@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.4 (2026-12-31)
+
+- **Fixed:** the roadmap could show 100% while its final phase was still running, once all its steps were checked off.
+
 ## 1.16.3 (2026-12-31)
 
 - **Better:** the worktree an agent works in stands before its task, so that a narrow panel no longer cuts it off.

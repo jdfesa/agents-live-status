@@ -1,5 +1,13 @@
+// Tests how the roadmap is read and shown in the panel.
 import { expect, test } from 'claude-code/testing'
+import { percentOf } from './roadmap'
 import { PANEL, engine, shown } from './test-kit'
+
+test('the roadmap reaches 100 percent once the last phase is done', () => {
+  const phase = { name: 'Build', steps: [{ name: 'Package', isDone: true }] }
+  expect(percentOf({ goal: '', stretches: [{ ...phase, state: 'running' }] })).toBe(99)
+  expect(percentOf({ goal: '', stretches: [{ ...phase, state: 'done' }] })).toBe(100)
+})
 
 test('the road map shows what is left of the whole project, and follows its file', async ($, on) => {
   engine(on)
