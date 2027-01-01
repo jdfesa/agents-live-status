@@ -114,6 +114,7 @@ Put a file `docs/roadmap.json` into your project. The panel follows it as it cha
 
 ## What else is in it
 
+- **The look of the cards**, tinted in the color of each program, after a design by Gemini in Antigravity, which also drew the scenes of the game in the pictures above.
 - **Clawd above the prompt box**, taken from [busy-clawd 1.3.3](https://github.com/samyin999/busy-clawd) by samyin999.
 
 If you already have busy-clawd installed, turn it off, or Clawd will be there twice.

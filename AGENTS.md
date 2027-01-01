@@ -49,3 +49,10 @@ Two rules of the engine, or the plugin does not load:
 
 - Write commit messages in English, following [Conventional Commits](https://www.conventionalcommits.org/). Example: `fix: keep the picture card visible in narrow terminals`.
 - Write pull request titles in English, following Conventional Commits too. Example: `feat: show pictures and play sounds in Linux terminals`.
+- Sign the commits you had a part in: end the message with one line for each agent whose work is in it, and for no other. GitHub then lists them as contributors, with their logos. These are the accounts of the companies themselves:
+
+| Agent | Line |
+|-------|------|
+| Claude | `Co-Authored-By: Claude <noreply@anthropic.com>`, with the model after the name |
+| Codex | `Co-Authored-By: Codex <noreply@openai.com>` |
+| Gemini, in Antigravity | `Co-Authored-By: gemini-code-assist[bot] <176961590+gemini-code-assist[bot]@users.noreply.github.com>` |
