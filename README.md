@@ -4,7 +4,7 @@ A side panel for Claude Code, the lead of your agents. It shows who is working, 
 
 ![The panel with Claude alone, and with Claude, Codex and Antigravity building a game together](images/live-status.png)
 
-*Example data; the scenes of the game were made with Antigravity. A community plugin, not made by Anthropic.*
+*Drawn by the plugin's own code from example data; the scenes of the game were made with Antigravity. A community plugin, not made by Anthropic.*
 
 This is a fork of [Claude Live Status](https://github.com/kromminga15-prog/Claude-Live-Status) by Cyberbot, made for the Linux terminal. It adds:
 
@@ -45,7 +45,7 @@ If you have the original installed, remove it first, since both are the plugin `
 - On Linux, kitty and Ghostty show the panel with the cards of the desktop app, the project's pictures among them, and the tone is heard.
 - In a narrow terminal the first `/live-status` shows the panel; it used to say "hidden".
 
-![The panel in kitty: Claude with two agents, Codex with two tasks and Antigravity with one, each in its worktree](images/kitty-agents.png)
+<img src="images/kitty-agents.png" width="450" alt="The panel as kitty shows it: Claude with two agents, Codex with three and Antigravity with two, each with its trade, model, effort and worktree, and at the end what is left of Codex and Gemini">
 
 All changes: [CHANGELOG](CHANGELOG.md).
 
