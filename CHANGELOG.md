@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.2 (2026-12-31)
+
+- **Changed (Linux):** "Left in other tools" lists Codex and Gemini alone. The Claude and GPT models that Antigravity lends are left out.
+
 ## 1.16.1 (2026-12-31)
 
 - **Fixed (Linux):** in kitty and Ghostty the panel could stay text, without figures, bars and pictures, until the next reload. It tried only once whether the terminal shows pictures, and that try could be broken off by the next drawing.

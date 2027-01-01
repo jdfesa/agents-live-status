@@ -13,7 +13,6 @@ test('the answers are read, and nothing of the account but its limits is kept', 
   expect(quotasIn(SAID)).toEqual([
     { by: 'codex', name: 'Codex', limits: [{ kind: 'five_hour', percentUsed: 5, resetsAt: '2027-01-01T05:00:00.000Z' }, { kind: 'seven_day', percentUsed: 18 }] },
     { by: 'antigravity', name: 'Gemini', limits: [{ kind: 'five_hour', percentUsed: 25, resetsAt: '2027-01-01T05:00:00Z' }, { kind: 'seven_day', percentUsed: 6, resetsAt: '2027-01-08T00:00:00Z' }] },
-    { by: 'antigravity', name: 'Claude and GPT', limits: [{ kind: 'seven_day', percentUsed: 100, resetsAt: '2027-01-08T00:00:00Z' }] },
   ])
   expect(quotasIn('')).toEqual([])
   expect(quotasIn('codex\t{"id":2,"error":{"message":"not signed in"}}\ncodex\t{"id":2,"res')).toEqual([])
@@ -31,7 +30,8 @@ test('on Linux the last card says what is left in the other tools, though none o
     const tree = await shown($, surface)
     expect(tree).toContain('Left in other tools')
     expect(tree).toContain('95%')
-    expect(tree).toContain('Claude and GPT')
+    expect(tree).toContain('Gemini')
+    expect(tree).not.toContain('Claude and GPT')
     expect(tree).not.toContain('secret')
   }
   const cards = [...(await shown($, 'desktop')).matchAll(/"card-(\w+)"/g)].map(m => m[1])

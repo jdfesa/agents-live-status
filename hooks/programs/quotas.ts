@@ -34,7 +34,8 @@ export const quotasIn = (said: string): Quota[] => {
       } catch {
         // Broken off: the next answer comes soon.
       }
-    } else if (by === 'antigravity' && Number.isFinite(Number(left))) {
+      // Antigravity lends Claude and GPT models too, with a limit of their own: beside Claude's card that only confuses.
+    } else if (by === 'antigravity' && /^gemini/i.test(first) && Number.isFinite(Number(left))) {
       const name = first.replace(/ models$/i, '')
       const one: Limit = { kind: AGY_KIND[limit] ?? limit.replace(/ remaining$/i, ''), percentUsed: 100 - Number(left), ...(resetsAt && { resetsAt }) }
       const known = found.find(q => q.by === by && q.name === name)

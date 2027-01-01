@@ -61,7 +61,7 @@ claude plugin update live-status@agents-live-status
 - **Usage limits:** 5 hours and week, when they reset, and whether they last at your pace.
 - **Agents:** everyone at work, each with an animated figure for its trade, what it is doing, the model and its effort, for how long, and an estimate of the time left. When they do not fit, scroll.
 - **Other programs' agents:** a card for each program with sessions in this project. Today these are Codex and Antigravity, on Linux.
-- **Left in other tools:** how much of your plans in Codex and Antigravity is left and when it starts anew, even while you do not use them. On Linux, for the programs you are signed in to.
+- **Left in other tools:** how much of your plans for Codex and for Gemini in Antigravity is left and when it starts anew, even while you do not use them. On Linux, for the programs you are signed in to.
 - **Worktrees:** an agent in a git worktree of its own shows which one.
 - **Steps** of the current task: done, running and still to come.
 - **Suggestions** the agents had along the way. Pick some and they go into your prompt box; you send them yourself.
