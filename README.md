@@ -36,14 +36,13 @@ In the desktop app: **+** next to the prompt box → **Plugins** → **Add marke
 
 If you have the original installed, remove it first, since both are the plugin `live-status`: `claude plugin marketplace remove claude-live-status`.
 
-## What's new in 1.14.0
+## What's new in 1.16
 
-- Everything is in English: the panel, the manual and the code.
-- The plugin is now called Agents Live Status.
-- On Linux, Codex and Antigravity have a card each while they work in the project, Antigravity with the agents it starts itself.
-- An agent that works in a git worktree of its own shows which one.
-- On Linux, kitty and Ghostty show the panel with the cards of the desktop app, the project's pictures among them, and the tone is heard.
-- In a narrow terminal the first `/live-status` shows the panel; it used to say "hidden".
+- Every agent at work is listed, however many they are and whichever program they belong to. In a terminal the mouse wheel scrolls the panel when they do not fit.
+- Each agent shows its trade, its model and its effort, those of Codex and Antigravity too.
+- The agents of Codex and Antigravity are Clawds as well, each in the shirt of its program, and each card is tinted in its program's color.
+- On Linux, a card at the end says what is left of your plans for Codex and Gemini, even while you do not use them.
+- On Linux, the panel in kitty and Ghostty no longer stays plain text after a reload.
 
 <img src="images/kitty-agents.png" width="450" alt="The panel as kitty shows it: Claude with two agents, Codex with three and Antigravity with two, each with its trade, model, effort and worktree, and at the end what is left of Codex and Gemini">
 
