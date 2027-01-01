@@ -14,7 +14,7 @@ export type Roadmap = { goal: string; stretches: Stretch[] }
 /** A program other than Claude whose agents have a card of their own. */
 export type ProgramId = 'codex' | 'hermes' | 'antigravity'
 
-export type CardId = 'limits' | 'ask' | 'agents' | ProgramId | 'ideas' | 'photo' | 'way'
+export type CardId = 'limits' | 'ask' | 'agents' | ProgramId | 'ideas' | 'photo' | 'way' | 'quotas'
 
 export type Phase = 'ready' | 'waiting' | 'thinking' | 'writing' | 'tool' | 'approval'
 
@@ -123,6 +123,9 @@ export type Status = {
 
 export type Limit = { kind: string; percentUsed: number; resetsAt?: string }
 
+/** What is used of one plan of another program. A program can have several, for different models. */
+export type Quota = { by: ProgramId; name: string; limits: Limit[] }
+
 export type Usage = {
   model: string
   effort?: string
@@ -175,6 +178,7 @@ declare module 'claude-code' {
       plan: Step[]
       agents: Agent[]
       others: Others
+      quotas: Quota[]
       suggestions: Suggestion[]
       selected: string
       isWorkWide: boolean

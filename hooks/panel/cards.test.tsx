@@ -14,8 +14,8 @@ for (const term of ['xterm-kitty', 'xterm-256color'])
     const made: string[] = []
     on('process.run', (_: unknown, e: any) => {
       const said = JSON.stringify(e)
-      if (!said.includes('gdk-pixbuf')) opened = said
-      else made.push(said)
+      if (said.includes('gdk-pixbuf')) made.push(said)
+      else if (!said.includes('quota-linux.sh')) opened = said
       return { value: { exitCode: 0, stdout: said.includes('gdk-pixbuf') ? png : '', stderr: '' } } as any
     })
     let started = ''

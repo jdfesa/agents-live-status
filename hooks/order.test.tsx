@@ -37,7 +37,7 @@ test('two arrows on each card move it up and down, and the order is kept', async
   expect(await order()).toEqual(['photo', 'limits', 'agents', 'way'])
   expect(await arrows()).toEqual(['down-photo', 'up-limits', 'down-limits', 'up-agents', 'down-agents', 'up-way'])
   // The cards that do not show at the moment keep their place among the others.
-  expect(store.order).toEqual(['photo', 'limits', 'ask', 'agents', 'codex', 'hermes', 'antigravity', 'ideas', 'way'])
+  expect(store.order).toEqual(['photo', 'limits', 'ask', 'agents', 'codex', 'hermes', 'antigravity', 'ideas', 'way', 'quotas'])
   await ui.press({ key: 'down-limits' })
   expect(await order()).toEqual(['photo', 'agents', 'limits', 'way'])
   await ui.unmount()
@@ -52,8 +52,8 @@ test('two arrows on each card move it up and down, and the order is kept', async
 
 test('a stored order is made whole, and hidden cards stay with their neighbours', () => {
   expect(orderIn(undefined)).toEqual(CARDS)
-  expect(orderIn(['way', 'fremd', 'way', 'limits'])).toEqual(['way', 'limits', 'ask', 'agents', 'codex', 'hermes', 'antigravity', 'ideas', 'photo'])
-  expect(moved(CARDS, ['limits', 'agents', 'way'], 'way', 0)).toEqual(['way', 'limits', 'ask', 'agents', 'codex', 'hermes', 'antigravity', 'ideas', 'photo'])
-  expect(moved(CARDS, ['limits', 'agents', 'way'], 'limits', 9)).toEqual(['ask', 'agents', 'codex', 'hermes', 'antigravity', 'ideas', 'photo', 'way', 'limits'])
+  expect(orderIn(['way', 'fremd', 'way', 'limits'])).toEqual(['way', 'limits', 'ask', 'agents', 'codex', 'hermes', 'antigravity', 'ideas', 'photo', 'quotas'])
+  expect(moved(CARDS, ['limits', 'agents', 'way'], 'way', 0)).toEqual(['way', 'limits', 'ask', 'agents', 'codex', 'hermes', 'antigravity', 'ideas', 'photo', 'quotas'])
+  expect(moved(CARDS, ['limits', 'agents', 'way'], 'limits', 9)).toEqual(['ask', 'agents', 'codex', 'hermes', 'antigravity', 'ideas', 'photo', 'way', 'limits', 'quotas'])
   expect(moved(CARDS, ['limits', 'agents', 'way'], 'agents', 1)).toBe(CARDS)
 })

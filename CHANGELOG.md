@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.0 (2026-12-31)
+
+- **New (Linux):** a card at the end of the panel says what is left of your plans in Codex and Antigravity, for 5 hours and for the week, whether they are at work or not. It shows the programs you are signed in to, and asks them every five minutes. Asking uses nothing of a plan.
+
 ## 1.15.0 (2026-12-31)
 
 - **New:** every agent at work is listed, however many they are and whichever program they belong to; it used to stop at eight. In a terminal the mouse wheel scrolls the panel when they do not fit.

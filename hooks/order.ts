@@ -4,7 +4,7 @@ import type { EngineInterface } from 'claude-code'
 import type { CardId } from '../types'
 import { svg } from './draw'
 
-export const CARDS: CardId[] = ['limits', 'ask', 'agents', 'codex', 'hermes', 'antigravity', 'ideas', 'photo', 'way']
+export const CARDS: CardId[] = ['limits', 'ask', 'agents', 'codex', 'hermes', 'antigravity', 'ideas', 'photo', 'way', 'quotas']
 const KEY = 'order'
 
 const order = atom({ plugin: 'live-status', key: 'order' } as const, CARDS)
@@ -18,6 +18,11 @@ export const orderIn = (stored: unknown): CardId[] => {
   const whole = [...known]
   for (const [i, id] of CARDS.entries()) {
     if (whole.includes(id)) continue
+    // What stands at the very end does so however the others were moved.
+    if (i === CARDS.length - 1) {
+      whole.push(id)
+      continue
+    }
     const before = CARDS.slice(0, i).reverse().find(x => whole.includes(x))
     whole.splice(before === undefined ? 0 : whole.indexOf(before) + 1, 0, id)
   }

@@ -12,6 +12,7 @@ import { typicalNow } from '../durations'
 import { forecastOf, isUsing, limitRows } from '../limits'
 import { PROGRAMS } from '../programs/brands'
 import { othersNow } from '../programs/follow'
+import { quotasNow } from '../programs/quotas'
 import { roadmapNow, waitingIn } from '../roadmap'
 import { agentsNow, callsNow, planNow, statusNow, usageNow } from '../state'
 import { suggestionsNow } from '../suggestions'
@@ -70,6 +71,7 @@ export async function viewOf($: EngineInterface, step: number) {
     limits: limitRows(usage.limits ?? [], at),
     forecast: forecastOf(usage.limits ?? [], at),
     using: isUsing(status, own),
+    quotas: (await quotasNow($)).map(q => ({ ...q, limits: limitRows(q.limits, at) })),
     crew, work, teams,
     count: countOf(crew, work),
     title: teams.length ? 'Claude' : 'Agents',

@@ -11,6 +11,7 @@ import { acceptText } from '../roadmap'
 import { putInPrompt } from '../suggestions'
 import { choose, viewAgent } from './choices'
 import { ideasText } from './ideas'
+import { quotaText } from './quota-card'
 import { roadmapView } from './roadmap'
 import { CALL_MARK, aboutOf } from './view'
 import type { View } from './view'
@@ -128,6 +129,7 @@ export function drawText($: EngineInterface, ui: ElementTable, view: View) {
       {ideasText($, ui, ideas)}
       {asks && <Button key="accept" label={`${asks.stretch.name}: approve`} variant="primary" onPress={() => putInPrompt($, acceptText(asks))} />}
       {way && roadmapView(ui, way)}
+      {quotaText(ui, view)}
     </Box>
   )
 }

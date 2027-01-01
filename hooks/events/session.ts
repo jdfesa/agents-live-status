@@ -9,6 +9,7 @@ import { mayOpenAgain, openOnce } from '../pane'
 import { apart } from '../parts'
 import { watchPhotos } from '../photo'
 import { followOthers } from '../programs/follow'
+import { EVERY, askQuotas } from '../programs/quotas'
 import { readRoadmap } from '../roadmap'
 import { changeUsage } from '../state'
 import { settleAgents } from './spawns'
@@ -41,6 +42,8 @@ export const session = (on: On): void => {
     await loadChimes($)
     await loadOrder($)
     $.clock.every(1000, () => void tick($))
+    void askQuotas($)
+    $.clock.every(EVERY, () => void askQuotas($))
     return started
   }))
 

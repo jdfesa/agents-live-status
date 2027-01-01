@@ -17,6 +17,7 @@ import { emptyCard, photoCard } from './photo-card'
 import { ITEM_H } from './pieces'
 import { ASK_H, askSvg, wayAlt, wayCard } from './roadmap'
 import type { Telling } from './roadmap'
+import { quotaCard } from './quota-card'
 import { teamCard } from './team-card'
 import type { View } from './view'
 
@@ -45,6 +46,7 @@ const nameOfCard = (id: CardId, view: View): string =>
         ideas: 'Suggestions',
         photo: 'Project picture',
         way: 'Roadmap',
+        quotas: 'Left in other tools',
       }[id as Exclude<CardId, ProgramId>]
 
 const limitsCard = ({ Svg }: Table, W: number, { limits, using, forecast }: View): Card => ({
@@ -82,6 +84,7 @@ async function cardsOf($: EngineInterface, ui: Table, W: number, view: View, pla
   const firm: Partial<Record<CardId, Card>> = {
     limits: limitsCard(ui, W, view),
     ...(asks && { ask: askCard($, ui, W, asks) }),
+    ...(view.quotas.length && { quotas: quotaCard(ui, W, view) }),
     ...Object.fromEntries(view.teams.map(team => [team.by, teamCard($, ui, W, view, team)])),
   }
   const ideas = ideasCard($, ui, W, view.ideas)
