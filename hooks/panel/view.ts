@@ -5,7 +5,8 @@ import { agentRows, isBusy, rowsOf, workOf } from '../agents/rows'
 import type { Work } from '../agents/rows'
 import { chimesOn } from '../chime'
 import { clockNow } from '../clock'
-import { isBookkeeping, modelName } from '../draw'
+import { isBookkeeping } from '../draw'
+import { runsOn } from '../models'
 import type { Pair } from '../draw'
 import { typicalNow } from '../durations'
 import { forecastOf, isUsing, limitRows } from '../limits'
@@ -52,7 +53,7 @@ export async function viewOf($: EngineInterface, step: number) {
 
   const running = calls.filter(c => c.state === 'running').reverse()
   const usual = await typicalNow($)
-  const crew = rowsOf(status, steps, running, own, usual, at)
+  const crew = rowsOf(status, steps, running, own, usual, at, runsOn(usage.model, usage.effort))
   const work = workOf(own, steps, crew[0]?.mood !== 'asleep', at)
   const teams = (Object.keys(PROGRAMS) as ProgramId[]).flatMap((by): Team[] => {
     const team = other.agents.filter(a => a.by === by)
@@ -65,7 +66,7 @@ export async function viewOf($: EngineInterface, step: number) {
   return {
     clock, at, status, calls,
     agents: [...own, ...other.agents],
-    model: usage.model,
+    runs: runsOn(usage.model, usage.effort),
     limits: limitRows(usage.limits ?? [], at),
     forecast: forecastOf(usage.limits ?? [], at),
     using: isUsing(status, own),
@@ -81,7 +82,7 @@ export async function viewOf($: EngineInterface, step: number) {
 export type View = Awaited<ReturnType<typeof viewOf>>
 
 /** What a click on a figure tells: what it was asked, and what it did last. */
-export const aboutOf = ({ status, agents, calls, model }: View, id: string) => {
+export const aboutOf = ({ status, agents, calls, runs }: View, id: string) => {
   const isMain = id === 'lead'
   const agent = agents.find(a => a.id === id)
   const own = calls.filter(c => (isMain ? c.agentId === undefined : c.agentId === id))
@@ -89,7 +90,7 @@ export const aboutOf = ({ status, agents, calls, model }: View, id: string) => {
     // Only a conversation of Claude's own can be opened here.
     canView: !isMain && !agent?.by,
     task: (isMain ? status.prompt : agent?.task) || 'No task text known.',
-    model: modelName(isMain ? model : (agent?.model ?? '')),
+    model: isMain ? runs : runsOn(agent?.model ?? '', agent?.effort),
     count: `${isMain ? status.calls : own.length} calls`,
     worktree: agent?.worktree && `worktree ${agent.worktree}`,
     report: agent?.report && `Result: ${agent.report}`,

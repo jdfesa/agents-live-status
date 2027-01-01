@@ -3,6 +3,8 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 import type { Others } from '../../types'
+import { roleOf } from '../agents/roles'
+import { lately } from '../agents/rows'
 import { learn } from '../durations'
 import { osName, stopStream } from '../system'
 import { readAntigravity } from './antigravity'
@@ -38,9 +40,9 @@ export const heard = (known: Others, said: string, now: number): Others => {
   if (!next) return known
   // Over is over: no call of it still runs.
   const calls = next.agent.state === 'running' ? next.calls : next.calls.map(c => (c.state === 'running' ? { ...c, state: 'failed' as const, endedAt: next.agent.endedAt ?? now } : c))
-  const own = { ...next.agent, ...(worktree && { worktree }) }
+  const own = { ...next.agent, role: roleOf('', next.agent.description, next.agent.task ?? ''), ...(worktree && { worktree }) }
   return {
-    agents: agent && agent.startedAt === own.startedAt ? known.agents.map(a => (a.id === id ? own : a)) : [...known.agents.filter(a => a.id !== id), own].slice(-20),
+    agents: agent && agent.startedAt === own.startedAt ? known.agents.map(a => (a.id === id ? own : a)) : lately([...known.agents.filter(a => a.id !== id), own], 20),
     calls: [...known.calls.filter(c => c.agentId !== id), ...calls].slice(-400),
   }
 }

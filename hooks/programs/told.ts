@@ -14,7 +14,7 @@ export const line = (x: unknown, max: number): string =>
 
 /** A new task of the person's: the session starts anew, and keeps its model alone. */
 export const begun = (was: Told | undefined, by: ProgramId, id: string, at: number, task = ''): Told => ({
-  agent: { model: '', ...(was && { model: was.agent.model }), ...titled(task), id, by, type: by, startedAt: at, state: 'running', last: '' },
+  agent: { model: '', ...(was && { model: was.agent.model, effort: was.agent.effort }), ...titled(task), id, by, type: by, startedAt: at, state: 'running', last: '' },
   calls: [],
 })
 

@@ -94,15 +94,15 @@ export const limitsSvg = (W: number, rows: LimitRow[], using: boolean, forecast:
   const bar = W - 2 * PAD
   const body = rows
     .map((r, i) => {
-      const y = 32 + i * LIMIT_H
+      const y = 30 + i * LIMIT_H
       const value = `${r.percent}%`
       const from = PAD + widthOf(r.name, 13) * 1.05 + 8
-      const w = r.percent ? Math.max(7, (bar * Math.min(100, r.percent)) / 100) : 0
+      const w = r.percent ? Math.max(BAR, (bar * Math.min(100, r.percent)) / 100) : 0
       return `${text(PAD, y + 13, r.name, { size: 13, weight: 600 })}
 ${text(from, y + 13, fit(r.note, 12, W - PAD - from - widthOf(value, 13) - 10), { size: 12, cls: 'm' })}
 ${text(W - PAD, y + 13, value, { size: 13, weight: 700, cls: r.level, end: true })}
-<rect class="tr" x="${PAD}" y="${y + 19}" width="${bar}" height="${BAR}" rx="3.500"/><rect class="${r.level}" x="${PAD}" y="${y + 19}" width="${w.toFixed(1)}" height="${BAR}" rx="3.500"/>
-${using && w ? `<circle class="use pulse" cx="${(PAD + w - 3.5).toFixed(1)}" cy="${y + 22.5}" r="5"/>` : ''}`
+<rect class="tr" x="${PAD}" y="${y + 20}" width="${bar}" height="${BAR}" rx="2.500"/><rect class="${r.level}" x="${PAD}" y="${y + 20}" width="${w.toFixed(1)}" height="${BAR}" rx="2.500"/>
+${using && w ? `<circle class="use cut pulse" cx="${(PAD + w - 2.5).toFixed(1)}" cy="${y + 22.5}" r="4" stroke-width="1.500"/>` : ''}`
     })
     .join('')
   return svg(
@@ -112,6 +112,6 @@ ${using && w ? `<circle class="use pulse" cx="${(PAD + w - 3.5).toFixed(1)}" cy=
     `${slab(W, H, { top: true, bottom: true })}${cardHead(W - PAD, 'Usage limits', '', '', 't')}
 ${using ? chip(W - PAD, 10, 'in use', 'use', true) : text(W - PAD, 24, 'not in use', { size: 12, cls: 'm', end: true })}
 ${body || text(PAD, 50, fit('Comes with the next answer.', 12, bar), { size: 12, cls: 'm' })}
-${forecast ? text(PAD, H - 12, fit(widthOf(forecast.text, 12) > bar * 0.95 ? forecast.short : forecast.text, 12, bar * 0.95), { size: 12, weight: 600, cls: forecast.level }) : ''}`,
+${forecast ? text(PAD, H - 11, fit(widthOf(forecast.text, 12) > bar * 0.95 ? forecast.short : forecast.text, 12, bar * 0.95), { size: 12, weight: forecast.level === 'low' ? 400 : 600, cls: forecast.level }) : ''}`,
   )
 }

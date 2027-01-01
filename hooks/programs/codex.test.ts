@@ -10,13 +10,13 @@ test('a Codex session is an agent from its first record to its last, and what is
   const all = (lines: string[], known = { agents: [], calls: [] } as Others) => lines.reduce((k, l) => heard(k, l, at), known)
   const working = all([
     said(0, 'event_msg', { type: 'task_started' }),
-    said(0, 'turn_context', { model: 'gpt-x' }),
+    said(0, 'turn_context', { model: 'gpt-x', effort: 'xhigh' }),
     item(1, { type: 'UserMessage', content: [{ type: 'text', text: '\n# Fix the login bug\nIt fails.' }] }),
     item(2, { type: 'AgentMessage', content: [{ type: 'Text', text: '**Looking** at the form\nmore' }] }),
     item(9, { type: 'CommandExecution', id: 'c1', parsed_cmd: [{ cmd: 'npm test' }], exit_code: 1, duration: { secs: 3, nanos: 0 } }),
   ])
   expect(working.agents.length).toBe(1)
-  expect(working.agents[0]).toMatchObject({ by: 'codex', worktree: 'login-form', state: 'running', startedAt: at, model: 'gpt-x', description: 'Fix the login bug', doing: 'Looking at the form' })
+  expect(working.agents[0]).toMatchObject({ by: 'codex', worktree: 'login-form', state: 'running', startedAt: at, model: 'gpt-x', effort: 'xhigh', description: 'Fix the login bug', doing: 'Looking at the form' })
   expect(working.calls).toEqual([{ id: 'codex-s1-c1', tool: 'Bash', detail: 'npm test', agentId: 'codex-s1', startedAt: at + 6000, endedAt: at + 9000, state: 'failed' }])
 
   const done = all([said(20, 'event_msg', { type: 'task_complete', last_agent_message: 'The form in [login.ts](/game/login.ts) is fixed.' })], working)

@@ -57,9 +57,9 @@ export const roleOf = (type: string, description: string, prompt: string): Role 
   return best
 }
 
-/** What an agent is called: its trade, with a number from the second of a kind on. One of another program goes by its task. */
+/** What an agent is called: its trade, with a number from the second of a kind on. One of another program has that program's name before it. */
 export const nameOfAgent = (a: Agent): string =>
-  a.by ? a.description || PROGRAMS[a.by].name : `${roleName(a.role ?? 'general')}${(a.nr ?? 1) > 1 ? ` ${a.nr}` : ''}`
+  a.by ? `${PROGRAMS[a.by].name} · ${roleName(a.role ?? 'general')}` : `${roleName(a.role ?? 'general')}${(a.nr ?? 1) > 1 ? ` ${a.nr}` : ''}`
 
 /** The next free number for an agent of this trade in the current task. */
 export const nextNr = (agents: Agent[], { id, role }: Pick<Agent, 'id' | 'role'>): number =>

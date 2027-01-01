@@ -1,8 +1,9 @@
-// The picture at the start of an agent's line: Clawd dressed for the subject, or the logo of another program.
+// The picture at the start of an agent's line: Clawd dressed for the subject, in the shirt of another program where it is one of its agents.
 // A figure's markup holds no clock, so it stays the same from second to second and its animation runs on undisturbed.
 import type { Mood, ProgramId, Role } from '../../types'
-import { GREEN, PAD, RED, rail, slab, svg } from '../draw'
-import { PROGRAMS } from '../programs/brands'
+import { PAD, rail, slab, svg } from '../draw'
+import { INKS, PROGRAMS } from '../programs/brands'
+import type { Shirt } from '../programs/brands'
 import { ROLE } from './roles'
 
 const TILE_W = 74
@@ -111,12 +112,21 @@ const MOTION = `
 @keyframes zz{0%{opacity:0;transform:translate(0,3px)}30%{opacity:1}100%{opacity:0;transform:translate(4px,-6px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}`
 
-/** One Clawd, dressed for the subject, as a station on the line. The same for as long as role, mood and place stay. */
-export const figureSvg = (role: Role, mood: Mood, link: Link = NO_LINK): string => {
+// It hangs from under the eyes to the legs, its print in the middle and its lower edge in shade.
+const shirtOn = ({ cloth, print }: Shirt): string =>
+  `${r(12, 19.5, 20, 5.5, cloth)}${r(12, 24.5, 20, 0.5, 'rgba(0,0,0,.25)')}${print
+    .flatMap((row, y) => [...row.matchAll(/(\w)\1*/g)].map(m => r(22 - row.length / 2 + m.index, 19.8 + y * 0.95, m[0].length, 1, INKS[m[1]!]!)))
+    .join('')}`
+
+const TILE = `<rect class="a" width="${TILE_W}" height="${TILE_H}" rx="10" opacity=".14"/><rect class="a-l" x=".5" y=".5" width="${TILE_W - 1}" height="${TILE_H - 1}" rx="9.500" opacity=".3"/>`
+
+/** One Clawd, dressed for the subject and the program, as a station on the line. The same for as long as role, mood and place stay. */
+export const figureSvg = (role: Role, mood: Mood, link: Link = NO_LINK, by?: ProgramId): string => {
+  const shirt = by && PROGRAMS[by].shirt
   const isUp = mood === 'done'
   const isTapping = mood === 'working'
   const arm = (x: number, cls: string): string =>
-    isUp ? r(x, 10, 3, 5, CLAY, 'wave') : r(x, 17, 3, 4, CLAY, cls)
+    (isUp ? r(x, 10, 3, 5, CLAY, 'wave') : r(x, 17, 3, 4, CLAY, cls)) + (shirt ? r(x, isUp ? 12.5 : 17, 3, 2.5, shirt.cloth, isUp ? 'wave' : cls) : '')
   const move = { working: 'bob', thinking: 'rest', coffee: 'rest', asking: 'bob', done: 'hop', failed: '', asleep: 'rest' }[mood]
   const extra =
     mood === 'done'
@@ -135,30 +145,13 @@ export const figureSvg = (role: Role, mood: Mood, link: Link = NO_LINK): string 
   return svg(
     FIGURE_W,
     ROW_H,
-    { a: ROLE[role].color },
+    { a: by ? PROGRAMS[by].color : ROLE[role].color },
     `<style>${MOTION}</style>${slab(FIGURE_W, ROW_H, { right: false })}${link.up ? rail(0, TILE_Y) : ''}${link.down ? rail(TILE_Y + TILE_H, ROW_H) : ''}
-<g transform="translate(${PAD} ${TILE_Y})"><rect class="a" width="${TILE_W}" height="${TILE_H}" rx="10" opacity=".14"/>
+<g transform="translate(${PAD} ${TILE_Y})">${TILE}
 <g transform="translate(-1.500 0) scale(1.5)"><ellipse cx="24" cy="31" rx="19" ry="1.200" fill="#000" opacity=".12"/>
 ${[14, 17, 25, 28].map(x => r(x, 25, 2, 6, CLAY)).join('')}
 ${mood === 'asleep' ? '' : g(mood === 'failed' ? 'off' : '', `<g transform="translate(0 6)">${WORKS[role]}</g>`)}
-${g(move, `${r(12, 11, 20, 14, CLAY)}${EYES[mood]}${mood === 'asleep' ? NIGHTCAP : WEARS[role]}${arm(9, isTapping ? 'tapa' : '')}${arm(32, isTapping ? 'tapb' : '')}`)}
+${g(move, `${r(12, 11, 20, 14, CLAY)}${EYES[mood]}${mood === 'asleep' ? NIGHTCAP : WEARS[role]}${shirt ? shirtOn(shirt) : ''}${arm(9, isTapping ? 'tapa' : '')}${arm(32, isTapping ? 'tapb' : '')}`)}
 ${extra}</g></g>`,
-  )
-}
-
-/** The logo of another program as a station on the line, and in the corner how it goes. */
-export const logoSvg = (by: ProgramId, mood: Mood, link: Link = NO_LINK): string => {
-  const sign =
-    mood === 'done' ? '<path class="b-l" d="M5 7.500l3 3 5.500-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
-    : mood === 'failed' ? '<path class="b-l" d="M6.500 4.500l5 5M11.500 4.500l-5 5" stroke-width="2" stroke-linecap="round"/>'
-    : [4, 9, 14].map((x, i) => `<circle class="blip t${i + 1}" cx="${x}" cy="7" r="1.600" fill="${INK}"/>`).join('')
-  return svg(
-    FIGURE_W,
-    ROW_H,
-    { a: PROGRAMS[by].color, b: mood === 'failed' ? RED : GREEN },
-    `<style>${MOTION}</style>${slab(FIGURE_W, ROW_H, { right: false })}${link.up ? rail(0, TILE_Y) : ''}${link.down ? rail(TILE_Y + TILE_H, ROW_H) : ''}
-<g transform="translate(${PAD} ${TILE_Y})"><rect class="a" width="${TILE_W}" height="${TILE_H}" rx="10" opacity=".14"/>
-<g transform="translate(12 7) scale(1.600)"${mood === 'failed' ? ' opacity=".45"' : ''}>${PROGRAMS[by].logo}</g>
-<g transform="translate(${TILE_W - 22} 4)"><rect width="18" height="14" rx="4" fill="${mood === 'done' || mood === 'failed' ? INK : PAPER}"/>${sign}</g></g>`,
   )
 }

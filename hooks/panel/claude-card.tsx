@@ -10,12 +10,15 @@ import { openWork } from './choices'
 import { drawBehind, drawCrew, openNoteHeight } from './crew'
 import type { Card } from './crew'
 import { FOOT_H, ITEM_H, footSvg, headSvg, itemSvg, tallyHeight, tallySvg } from './pieces'
+import { toned } from './tint'
 import type { View } from './view'
 
 /** `fit` settles how many of the steps to come are listed, once the room for them is known. */
 export type ClaudeCard = { height: number; fit: (steps: number) => Card }
 
-export function claudeCard($: EngineInterface, ui: Table, W: number, view: View, isWide: boolean): ClaudeCard {
+export function claudeCard($: EngineInterface, table: Table, W: number, view: View, isWide: boolean): ClaudeCard {
+  const color = colorOf({ role: 'lead' })
+  const ui = toned(table, color)
   const { Svg, Box, Button } = ui
   const { crew, work, count, title, teams, isLoud } = view
   // From three on, the steps that are done are one line, and a click lists them.
@@ -43,7 +46,7 @@ export function claudeCard($: EngineInterface, ui: Table, W: number, view: View,
       draw: () => (
         <Box flexDirection="column">
           <Box flexDirection="row">
-            <Svg source={headSvg(W - BELL_W, title, percent, { note: isBeside ? count : '', isOpen: true, ...(teams.length && { color: colorOf({ role: 'lead' }) }) })} alt={isBeside ? `${title}: ${count}` : title} width={W - BELL_W} height={HEAD_H} />
+            <Svg source={headSvg(W - BELL_W, title, percent, { note: isBeside ? count : '', isOpen: true, ...(teams.length && { color }) })} alt={isBeside ? `${title}: ${count}` : title} width={W - BELL_W} height={HEAD_H} />
             <Box>
               <Button key="chimes" label={isLoud ? 'Turn the tone off' : 'Turn the tone on'} plain onPress={() => toggleChimes($)}>
                 <Svg source={bellSvg(isLoud)} alt={isLoud ? 'Tone on' : 'Tone off'} width={BELL_W} height={HEAD_H} />

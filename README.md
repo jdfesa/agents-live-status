@@ -9,7 +9,7 @@ A side panel for Claude Code, the lead of your agents. It shows who is working, 
 This is a fork of [Claude Live Status](https://github.com/kromminga15-prog/Claude-Live-Status) by Cyberbot, made for the Linux terminal. It adds:
 
 - the same cards in **kitty and Ghostty**, where the original shows text on Linux,
-- the agents of **other companies** beside Claude's, each program with its own card, color and logo,
+- the agents of **other companies** beside Claude's, each program with its own card and color, and Clawd in its shirt,
 - the **git worktree** each agent works in, when it has one of its own.
 
 ## Install
@@ -59,7 +59,7 @@ claude plugin update live-status@agents-live-status
 ## What the panel shows
 
 - **Usage limits:** 5 hours and week, when they reset, and whether they last at your pace.
-- **Agents:** an animated figure for each trade, what it is doing, for how long, and an estimate of the time left.
+- **Agents:** everyone at work, each with an animated figure for its trade, what it is doing, the model and its effort, for how long, and an estimate of the time left. When they do not fit, scroll.
 - **Other programs' agents:** a card for each program with sessions in this project. Today these are Codex and Antigravity, on Linux.
 - **Worktrees:** an agent in a git worktree of its own shows which one.
 - **Steps** of the current task: done, running and still to come.

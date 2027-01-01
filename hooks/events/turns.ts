@@ -9,7 +9,7 @@ import { showWaitingPane } from '../pane'
 import { apart } from '../parts'
 import { doneIn } from '../plan'
 import { forgetOver } from '../programs/follow'
-import { agentsNow, changeAgents, changeCalls, changePlan, changeStatus, planNow, statusNow } from '../state'
+import { agentsNow, changeAgents, changeCalls, changePlan, changeStatus, changeUsage, planNow, statusNow, usageNow } from '../state'
 import { short } from '../words'
 import { lookAround, measure } from './session'
 import { endAgent, hearProgress, wakeAgent } from './spawns'
@@ -23,6 +23,13 @@ const AUTOMATIC = [
 
 async function setPhase($: EngineInterface, phase: Phase): Promise<void> {
   if ((await statusNow($)).phase !== phase) await changeStatus($, prev => ({ ...prev, phase }))
+}
+
+// How hard the model is asked to think can change with each step.
+async function noteEffort($: EngineInterface, id: string | undefined, effort: string | undefined): Promise<void> {
+  if (id === undefined) {
+    if ((await usageNow($)).effort !== effort) await changeUsage($, prev => ({ ...prev, effort }))
+  } else if ((await agentsNow($)).some(a => a.id === id && a.effort !== effort)) await changeAgents($, list => list.map(a => (a.id === id ? { ...a, effort } : a)))
 }
 
 // With a new task, what is through is no longer listed.
@@ -75,6 +82,7 @@ export const turns = (on: On): void => {
   on('turn.step', async function* ($, e, next) {
     const isMain = e.agentId === undefined
     if (isMain) await setPhase($, 'waiting')
+    await noteEffort($, e.agentId, e.effort === undefined ? undefined : String(e.effort))
     const stream = next(e)
     let item = await stream.next()
     let seen: Phase = 'waiting'

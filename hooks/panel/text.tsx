@@ -48,7 +48,7 @@ function drawCrew($: EngineInterface, ui: ElementTable, view: View, crew: Row[])
         <Text weight="semibold" color={colorOf(d)[1]}>
           {d.mood === 'done' ? '✓' : d.mood === 'failed' ? '✗' : '●'} {d.name}
         </Text>{' '}
-        <Text dimColor>{d.clock}</Text>
+        <Text dimColor>{[d.runs, d.clock].filter(Boolean).join(' · ')}</Text>
       </Text>
       <Text wrap="truncate-end">{d.doing}</Text>
       <Text dimColor wrap="truncate-end">

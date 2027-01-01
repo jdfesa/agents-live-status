@@ -99,6 +99,9 @@ export function canvasOf($: EngineInterface, ui: ElementTable<'terminal'>, bodyC
     const [all] = blocksIn(tree)
     if (!all) return null
     const areas = all.presses.filter(p => !p.glyph)
+    // What is behind a button's own cell: the card it stands on, in its dark color, which is the last one named.
+    const behind = (x: number, y: number): typeof CARD =>
+      (all.pieces.find(p => p.x <= x && p.x + p.w > x && p.y <= y && p.y + p.h > y)?.source.match(/(?<=\.card\{fill:)#\w{6}/g)?.at(-1) ?? CARD) as typeof CARD
     const image = async (c0: number, c1: number, r0: number, r1: number): Promise<RenderElement> => {
       // Not `h`: that is what the elements are made with.
       const [x, y, wide, high] = [c0 * COLUMN, r0 * ROW, (c1 - c0) * COLUMN, (r1 - r0) * ROW]
@@ -126,7 +129,7 @@ export function canvasOf($: EngineInterface, ui: ElementTable<'terminal'>, bodyC
               // A button in the middle of a row gives its first column to the mark, in the card's color.
               const drawing = await image(press && c0 > 0 ? c0 + 1 : c0, c1, r0, r1)
               return press ? (
-                <ui.Box key={`at-${c0}`} {...(c0 > 0 && { backgroundColor: CARD })}>
+                <ui.Box key={`at-${c0}`} {...(c0 > 0 && { backgroundColor: behind(c0 * COLUMN, middle) })}>
                   <ui.Button key={press.key} label={press.label} plain onPress={press.onPress}>{drawing}</ui.Button>
                 </ui.Box>
               ) : (
@@ -148,7 +151,7 @@ export function canvasOf($: EngineInterface, ui: ElementTable<'terminal'>, bodyC
                 position="absolute"
                 top={Math.floor((isOnPicture ? p.y + p.h / 2 : p.y + p.h - ROW / 2) / ROW)}
                 left={isOnPicture && p.x === 0 ? 2 : Math.min(columns, Math.round((p.x + p.w) / COLUMN)) - 1}
-                backgroundColor={isOnPicture ? '#141413' : CARD}
+                backgroundColor={isOnPicture ? '#141413' : behind(p.x, p.y)}
               >
                 <ui.Button key={p.key} label={p.label} plain onPress={p.onPress}><ui.Text dimColor={!isOnPicture}>{p.glyph}</ui.Text></ui.Button>
               </ui.Box>

@@ -4,6 +4,7 @@ import type { EngineInterface, On } from 'claude-code'
 import type { Agent } from '../../types'
 import { brief, progressIn, reportIn } from '../agents/progress'
 import { nextNr, roleOf } from '../agents/roles'
+import { lately } from '../agents/rows'
 import { learn } from '../durations'
 import { agentsNow, changeAgents, changeCalls } from '../state'
 import { collect } from '../suggestions'
@@ -112,7 +113,7 @@ export const spawns = (on: On): void => {
       role: roleOf(e.subagentType, e.description, e.prompt),
       task: short(e.prompt, 280),
     }
-    await changeAgents($, list => [...list.filter(a => a.id !== agent.id), { ...agent, nr: nextNr(list, agent) }].slice(-30))
+    await changeAgents($, list => lately([...list.filter(a => a.id !== agent.id), { ...agent, nr: nextNr(list, agent) }], 30))
     return started
   })
 }

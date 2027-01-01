@@ -1,4 +1,4 @@
-// The card of another program at work here: its name in its own color, and its agents beneath its logo.
+// The card of another program at work here: its name in its own color, and its agents beneath, in its shirt.
 import type { EngineInterface } from 'claude-code'
 import { ROW_H } from '../agents/figures'
 import type { Link } from '../agents/figures'
@@ -7,9 +7,11 @@ import { HEAD_H, hasRoom } from '../draw'
 import { drawBehind, drawCrew, openNoteHeight } from './crew'
 import type { Card } from './crew'
 import { FOOT_H, ITEM_H, footSvg, headSvg, tallyHeight, tallySvg } from './pieces'
+import { toned } from './tint'
 import type { Team, View } from './view'
 
-export function teamCard($: EngineInterface, ui: Table, W: number, view: View, { name, color, crew, work, count }: Team): Card {
+export function teamCard($: EngineInterface, table: Table, W: number, view: View, { name, color, crew, work, count }: Team): Card {
+  const ui = toned(table, color)
   const { Svg, Box } = ui
   const behind = work.done.slice(-5)
   const isBeside = hasRoom(W, name, count, '')

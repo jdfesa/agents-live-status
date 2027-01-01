@@ -1,16 +1,19 @@
 // Who is at work, on what, and what is done and still to come: the lines of a card before they are drawn. Pure functions.
 import type { Agent, Call, Item, Mood, Row, Status, Step } from '../../types'
 import { labelOf, nameOf, time } from '../draw'
+import { runsOn } from '../models'
 import { median, restOf, restOfPlan } from './progress'
 import { nameOfAgent, roleName } from './roles'
 
 /** How long a finished agent stays to celebrate. */
 export const LINGER = 8000
-const MOST = 8
 /** A tool that runs this long is time for a coffee. */
 export const COFFEE = 20_000
 
 export const isBusy = (d: Row): boolean => d.mood !== 'done' && d.mood !== 'failed' && d.mood !== 'asleep'
+
+/** Of a long list what is at work, however much that is, and the newest of the rest. */
+export const lately = (agents: Agent[], most: number): Agent[] => agents.filter((a, i) => a.state === 'running' || i >= agents.length - most)
 
 export const isLingering = (a: Agent, now: number): boolean => a.endedAt !== undefined && now - a.endedAt < LINGER
 
@@ -29,7 +32,8 @@ export const agentRows = (s: Status, running: Call[], agents: Agent[], typical: 
       role: a.role ?? 'general',
       mood: isAsked(s, a.id) && isRunning ? 'asking' : isRunning ? (a.by ? 'working' : moodAt(running.find(c => c.agentId === a.id), now)) : a.state === 'done' ? 'done' : 'failed',
       name: nameOfAgent(a),
-      note: [!a.by && a.description, a.worktree && `worktree ${a.worktree}`].filter(Boolean).join(' · ') || a.model,
+      note: [a.description, a.worktree && `worktree ${a.worktree}`].filter(Boolean).join(' · ') || a.model,
+      runs: runsOn(a.model, a.effort),
       doing: isAsked(s, a.id) && isRunning
         ? 'Needs your approval'
         : isRunning
@@ -41,7 +45,7 @@ export const agentRows = (s: Status, running: Call[], agents: Agent[], typical: 
       ...(isRunning && { ticks: Math.max(0, now - a.startedAt) }),
       rest: isRunning ? restOf(a, now, median(typical[a.type ?? ''] ?? [])) : { share: a.state === 'done' ? 1 : 0 },
     }]
-  }).slice(0, MOST)
+  })
 }
 
 /** The main conversation, always; then every agent at work, and whoever has just finished. */
@@ -52,6 +56,7 @@ export const rowsOf = (
   agents: Agent[],
   typical: Record<string, number[]>,
   now: number,
+  runs = '',
 ): Row[] => {
   const rows: Row[] = []
   const isInTurn = s.turnStartedAt > 0 && s.turnEndedAt === undefined
@@ -68,6 +73,7 @@ export const rowsOf = (
       name: roleName('lead'),
       doing: asks || step || tool,
       note: asks ? step || s.prompt : step ? tool : s.prompt,
+      runs,
       clock: time(now - s.turnStartedAt),
       ticks: now - s.turnStartedAt,
       rest: restOfPlan(s, steps, now),
@@ -84,7 +90,7 @@ export const rowsOf = (
       rest: {},
     })
   }
-  return [...rows, ...agentRows(s, running, agents, typical, now)].slice(0, MOST)
+  return [...rows, ...agentRows(s, running, agents, typical, now)]
 }
 
 export type Work = { done: Item[]; next: Item[]; bar: ('ok' | 'bad' | 'now' | 'tr')[] }
@@ -96,7 +102,7 @@ export const workOf = (agents: Agent[], steps: Step[], isMainAtWork: boolean, no
   const team = agents.filter(x => x.state === 'running' || !x.isPast)
   const list = steps.map((x, i) => ({ ...x, id: `step-${i}` })).filter(x => !x.isPast)
   const ended = [
-    ...team.flatMap(x => (x.state === 'running' ? [] : [{ at: x.endedAt ?? 0, isShown: !isLingering(x, now), item: { id: x.id, title: x.by ? nameOfAgent(x) : `${nameOfAgent(x)} · ${x.description}`, state: x.state, clock: clockOf(x), agentId: x.id } }])),
+    ...team.flatMap(x => (x.state === 'running' ? [] : [{ at: x.endedAt ?? 0, isShown: !isLingering(x, now), item: { id: x.id, title: [nameOfAgent(x), x.description].filter(Boolean).join(' · '), state: x.state, clock: clockOf(x), agentId: x.id } }])),
     ...list.flatMap(x => (x.status !== 'completed' ? [] : [{ at: x.endedAt ?? 0, isShown: true, item: { id: x.id, title: x.content, state: 'done' as const, clock: clockOf(x) } }])),
   ].sort((x, z) => x.at - z.at)
   // The step in hand is what Claude's own line says; with Claude at rest it is open like the others.

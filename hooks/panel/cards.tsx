@@ -102,13 +102,10 @@ async function cardsOf($: EngineInterface, ui: Table, W: number, view: View, pla
   // With every step of the road map asked for it scrolls anyway: then the picture stays whole.
   const share = isAll ? { picture: full, way: 0 } : shareOut(free, full, ways.map(c => c.height))
   const told = ways[share.way]
-  // A terminal's pane that is too full jumps to its end: there the picture gives way.
-  const isTooFull = place.fixed !== undefined && share.picture + (told?.height ?? 0) > free
   return {
     ...firm,
     agents,
     ...(picture && { photo: photoCard($, ui, W, picture, share.picture) }),
-    ...(isTooFull && { photo: undefined }),
     ...(way && told && { way: wayCardOf($, ui, W, way, told) }),
   }
 }

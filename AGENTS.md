@@ -33,7 +33,7 @@ Where things are, in `hooks/`:
 | `events/` | hears Claude Code, and changes that state |
 | `agents/` | what an agent is, how far it is, and its figure |
 | `panel/` | draws: `view.ts` gathers once, then `cards.tsx` or `text.tsx` |
-| `programs/` | the agents of other programs: `brands.ts` has name, color and logo, `follow.ts` hears `follow-linux.sh`, and each program has a reader (`codex.ts`) and its part of the script (`codex.sh`) |
+| `programs/` | the agents of other programs: `brands.ts` has name, color and shirt, `follow.ts` hears `follow-linux.sh`, and each program has a reader (`codex.ts`) and its part of the script (`codex.sh`) |
 | `draw.ts` | the drawing helpers every card uses |
 
 Two rules of the engine, or the plugin does not load:

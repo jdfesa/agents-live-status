@@ -46,6 +46,8 @@ export type Agent = {
   id: string
   description: string
   model: string
+  // How hard it is asked to think, where its program says so.
+  effort?: string
   startedAt: number
   endedAt?: number
   state: 'running' | 'done' | 'failed'
@@ -87,6 +89,8 @@ export type Row = {
   name: string
   doing: string
   note: string
+  // The model and the effort it runs on.
+  runs?: string
   clock: string
   // How long it has been at it, in milliseconds, while its clock runs.
   ticks?: number
@@ -121,6 +125,7 @@ export type Limit = { kind: string; percentUsed: number; resetsAt?: string }
 
 export type Usage = {
   model: string
+  effort?: string
   // Absent in what an earlier version stored.
   limits?: Limit[]
 }

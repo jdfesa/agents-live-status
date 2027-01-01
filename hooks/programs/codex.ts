@@ -27,7 +27,7 @@ export const readCodex: Reader = (was, record, at, id) => {
   const { payload } = record
   if (payload?.type === 'task_started') return begun(was, 'codex', id, at)
   if (!was) return undefined
-  if (record.type === 'turn_context') return changed(was, { model: line(payload?.model, 40) })
+  if (record.type === 'turn_context') return changed(was, { model: line(payload?.model, 40), effort: line(payload?.effort, 10) })
   if (payload?.type === 'turn_aborted') return changed(was, { state: 'failed', endedAt: at })
   if (payload?.type === 'task_complete') return finished(was, at, String(payload.last_agent_message ?? ''))
   const item = payload?.type === 'item_completed' ? payload.item : null

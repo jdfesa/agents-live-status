@@ -18,13 +18,21 @@ export const rowSvg = (W: number, d: Row): string => {
     { done: 'done', failed: 'stopped', asking: 'paused until you decide', asleep: '' }[d.mood as string] ?? restText(d.rest)
   const bar =
     share === undefined
-      ? '<rect class="a pulse" y="47" width="14" height="5" rx="2.500"/>'
-      : `<rect class="a" y="47" width="${Math.max(5, w * Math.min(1, share)).toFixed(1)}" height="5" rx="2.500"/>`
+      ? '<rect class="a pulse" y="48" width="14" height="4" rx="2"/>'
+      : `<rect class="a" y="48" width="${Math.max(4, w * Math.min(1, share)).toFixed(1)}" height="4" rx="2"/>`
+  const isQuiet = isBusy(d) && d.mood !== 'asking'
+  const percent = isQuiet && share !== undefined ? `· ${Math.round(Math.min(1, share) * 100)}%` : ''
   // Semibold runs a little wider than the estimate.
-  const room = w - widthOf(rest, 11.5) * 1.08 - 14
-  const note = room > 50 ? fit(d.note, 11, room) : ''
-  const nameRoom = (w - widthOf(d.clock, 12) - 8) * 0.95
-  const name = widthOf(d.name, 13) > nameRoom ? (d.name.split(' · ')[0] ?? d.name) : d.name
+  const room = w - widthOf(rest, 11.5) * (isQuiet ? 1 : 1.08) - widthOf(percent, 11.5) * 1.08 - 18
+  const note = room > 50 ? fit(d.note, 11.5, room) : ''
+  // The name, then the model with its effort, then the clock. Where they do not fit the model goes first, and then half
+  // of the name: of another program its trade stays, since the card says whose it is. The effort always shows.
+  const until = w - Math.max(30, widthOf(d.clock, 12) * 1.05) - 8
+  const [runs = '', effort = ''] = [d.runs, d.runs?.split(' · ').at(-1)]
+  const trade = d.name.split(' · ').at(d.by ? -1 : 0) ?? d.name
+  const roomBeside = (said: string): number => (until - (said ? widthOf(said, 11.5) * 1.05 + 10 : 0)) * 0.95
+  const ways = [[d.name, runs], [d.name, effort], [trade, runs], [trade, effort]] as const
+  const [name, said] = ways.find(([n, x]) => widthOf(n, 13) <= roomBeside(x)) ?? ways[3]
   return svg(
     W,
     ROW_H,
@@ -32,10 +40,10 @@ export const rowSvg = (W: number, d: Row): string => {
     `${slab(W, ROW_H, { left: false })}<g transform="translate(0 ${TILE_Y})">${
       d.mood === 'asleep'
         ? `${text(0, 22, fit(d.name, 13, w * 0.95), { size: 13, weight: 600, cls: 'a' })}${text(0, 39, fit([d.doing, d.clock].filter(Boolean).join(' · '), 12, w), { size: 12, cls: 's' })}`
-        : `${text(0, 11, fit(name, 13, nameRoom), { size: 13, weight: 600, cls: 'a' })}${d.ticks === undefined ? text(w, 11, d.clock, { size: 12, cls: 'm', end: true }) : ticking(w, 11, d.ticks, { size: 12, cls: 'm', end: true })}
-${text(0, 26, fit(d.doing, 12.5, w), { size: 12.5 })}
-${text(0, 41, fit(rest, 11.5, w), { size: 11.5, weight: 600, cls: isBusy(d) && d.mood !== 'asking' ? 's' : 'a' })}${note ? text(w, 41, note, { size: 11, cls: 'm', end: true }) : ''}
-<rect class="tr" y="47" width="${w}" height="5" rx="2.500"/>${bar}`
+        : `${text(0, 10, fit(name, 13, roomBeside(said)), { size: 13, weight: 600, cls: 'a' })}${said ? text(until, 10, said, { size: 11.5, cls: 's', end: true }) : ''}${d.ticks === undefined ? text(w, 10, d.clock, { size: 12, cls: 'm', end: true }) : ticking(w, 10, d.ticks, { size: 12, cls: 'm', end: true })}
+${text(0, 24.5, fit(d.doing, 12.5, w), { size: 12.5 })}
+${text(0, 39, fit(rest, 11.5, w), { size: 11.5, weight: isQuiet ? 400 : 600, cls: isQuiet ? 's' : 'a' }).replace('</text>', `<tspan class="a" font-weight="600" dx="4">${percent}</tspan></text>`)}${note ? text(w, 39, note, { size: 11.5, cls: 'm', end: true }) : ''}
+<rect class="tr" y="48" width="${w}" height="4" rx="2"/>${bar}`
     }</g>`,
   )
 }
@@ -56,14 +64,14 @@ ${text(TEXT_X, cy + 4.5, fit(title, 13, W - PAD - TEXT_X - (right ? widthOf(righ
 
 /** The top of a card made of pieces: its name, a few words beside it, and a number at its right. With `isOpen` a button's piece follows. */
 export const headSvg = (W: number, title: string, right: string, { note = '', isOpen = false, color }: { note?: string; isOpen?: boolean; color?: Pair } = {}): string =>
-  svg(W, HEAD_H, { a: GREEN, ...(color && { b: color }) }, `${slab(W, HEAD_H, { top: true, right: !isOpen })}${cardHead(W - (isOpen ? 4 : PAD), title, note, right, 'a', color && 'b')}`)
+  svg(W, HEAD_H, { a: GREEN, ...(color && { b: color }) }, `${slab(W, HEAD_H, { top: true, right: !isOpen })}${cardHead(W - (isOpen ? 10 : PAD), title, note, right, 'a', color && 'b')}`)
 
 /** Beneath the top: the bar, and the count in words where the top has no room for it. Nothing at all with neither. */
 export const tallyHeight = (bar: Work['bar'], count: string): number => (bar.length ? BAR_H : 0) + (count ? 20 : 0)
 /** One segment for each piece of the current task: through, failed, at work or still to come; and the same in words. */
 export const tallySvg = (W: number, bar: Work['bar'], count: string, now = CLAY): string => {
   const H = tallyHeight(bar, count)
-  return svg(W, H, { ok: GREEN, bad: RED, now }, `${slab(W, H)}${bar.length ? segments(W, 0, bar) : ''}${count ? text(PAD, H - 9, fit(count, 12, W - 2 * PAD), { size: 12, cls: 's' }) : ''}`)
+  return svg(W, H, { ok: GREEN, bad: RED, now }, `${slab(W, H)}${bar.length ? segments(W, 3, bar) : ''}${count ? text(PAD, H - 9, fit(count, 12, W - 2 * PAD), { size: 12, cls: 's' }) : ''}`)
 }
 
 export const FOOT_H = 8
@@ -122,4 +130,4 @@ export const ideaSvg = (W: number, idea: { text: string; from: string; isPicked:
 }
 
 export const rowAlt = (d: Row): string =>
-  [`${d.name}: ${d.doing}`, d.note, isBusy(d) && d.mood !== 'asking' && restText(d.rest)].filter(Boolean).join('. ')
+  [`${d.name}: ${d.doing}`, d.note, isBusy(d) && d.mood !== 'asking' && restText(d.rest), d.runs].filter(Boolean).join('. ')

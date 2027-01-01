@@ -17,7 +17,7 @@ export async function measure($: EngineInterface): Promise<void> {
   const u = await $.session.usage()
   const model = await $.session.model()
   await setClock($, await $.clock.now())
-  await changeUsage($, () => ({ model, limits: u.rateLimits }))
+  await changeUsage($, prev => ({ ...prev, model, limits: u.rateLimits }))
 }
 
 /** What is looked for again with every turn: a window for the panel, new pictures, other programs, the road map, lost agents. */

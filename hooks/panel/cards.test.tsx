@@ -46,7 +46,8 @@ for (const term of ['xterm-kitty', 'xterm-256color'])
       return
     }
     // Each row of cells is filled from edge to edge: 45 columns, the first of them the button's own.
-    const rows = (JSON.parse(await drawn()).children as any[]).filter(x => x.props?.flexDirection === 'row')
+    expect(await drawn()).toContain('"overflowY":"scroll"')
+    const rows = (JSON.parse(await drawn()).children[0].children[0].children as any[]).filter(x => x.props?.flexDirection === 'row')
     expect(rows.length).toBeGreaterThan(3)
     for (const row of rows) {
       const wide = [...JSON.stringify(row).matchAll(/"columns":(\d+)/g)].reduce((n, m) => n + Number(m[1]), 0)
@@ -64,10 +65,10 @@ for (const term of ['xterm-kitty', 'xterm-256color'])
     expect(made.length).toBe(before)
     await ui.press({ key: 'look-lead' })
     expect(await drawn()).toContain('No task text known.')
-    // Codex has a card of its own, with its logo; Clawd stays with Claude.
+    // Codex has a card of its own, with Clawd in its shirt.
     expect(await drawn()).toContain('Codex: 1 at work')
     await ui.press({ key: 'look-codex-s1' })
     expect(await drawn()).toContain('Fix the form')
-    expect(made.some(x => x.includes('id%3D%22codex%22'))).toBe(true)
+    expect(made.some(x => x.includes('height%3D%225.5%22%20fill%3D%22%235a52d6%22'))).toBe(true)
     await ui.unmount()
   })

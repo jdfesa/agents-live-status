@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.15.0 (2026-12-31)
+
+- **New:** every agent at work is listed, however many they are and whichever program they belong to; it used to stop at eight. In a terminal the mouse wheel scrolls the panel when they do not fit.
+- **New:** each agent's line says which model it runs on and at what effort, Claude's own as well as those of Codex and Antigravity. Where room is short the effort stays.
+- **New:** the agents of Codex and Antigravity show their trade, as Claude's do, and are Clawds too, each in the shirt of its program. The logos are gone.
+- **Better:** each program's card is tinted in its color, bars are thinner, small gray text is easier to read, and the percentage stands beside the time left.
+- **Changed (terminal):** the project's picture stays when the panel is full, since it now scrolls.
+
 ## 1.14.1 (2026-12-31)
 
 - **Better:** new tones, two soft wooden notes in tune, in place of the bell that clanked. They were made for this plugin.

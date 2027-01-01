@@ -74,13 +74,6 @@ export const time = (ms: number): string => {
   return m < 60 ? `${m}:${ss}` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}:${ss}`
 }
 
-export const modelName = (id: string): string => {
-  const m = /(fable|mythos|opus|sonnet|haiku)-(\d+)(?:-(\d{1,2})(?!\d))?/i.exec(id)
-  const [, family = '', major = '', minor] = m ?? []
-  if (!family) return id
-  return `${family.charAt(0).toUpperCase()}${family.slice(1).toLowerCase()} ${major}${minor ? `.${minor}` : ''}`
-}
-
 // --- text ------------------------------------------------------------------
 
 const xml = (s: string): string =>
@@ -150,9 +143,9 @@ export const svg = (W: number, H: number, colors: Record<string, Pair>, body: st
       .join('')
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT}" font-variant-numeric="tabular-nums">
 <style>
-.t{fill:#21201e}.s{fill:#62605b}.m{fill:#8b8983}.card{fill:#f5f4f1}.tr{fill:#e4e2dc}.ln{stroke:#dedcd5}.hollow{stroke:#c9c6bd}.tick{stroke:#fff}.tick-t{fill:#fff}
+.t{fill:#21201e}.s{fill:#62605b}.m{fill:#6b6963}.card{fill:#f5f4f1}.cut{stroke:#f5f4f1}.tr{fill:#e4e2dc}.ln{stroke:#dedcd5}.hollow{stroke:#c9c6bd}.tick{stroke:#fff}.tick-t{fill:#fff}
 ${rules(0)}
-@media (prefers-color-scheme:dark){.t{fill:#f0efec}.s{fill:#b3b1ab}.m{fill:#8a8882}.card{fill:#2a2a28}.tr{fill:#3e3d3a}.ln{stroke:#403f3b}.hollow{stroke:#5a5853}.tick{stroke:#16301f}.tick-t{fill:#1f1e1d}${rules(1)}}
+@media (prefers-color-scheme:dark){.t{fill:#f0efec}.s{fill:#b3b1ab}.m{fill:#9e9c95}.card{fill:#2a2a28}.cut{stroke:#2a2a28}.tr{fill:#3e3d3a}.ln{stroke:#403f3b}.hollow{stroke:#5a5853}.tick{stroke:#16301f}.tick-t{fill:#1f1e1d}${rules(1)}}
 .spin{animation:sp 1s linear infinite}.pulse{animation:pu 1s ease-in-out infinite}
 .d2{animation-delay:-.8s}.d3{animation-delay:-.6s}
 @keyframes sp{to{transform:rotate(360deg)}}@keyframes pu{50%{opacity:.3}}
@@ -174,7 +167,7 @@ export const spinner = (x: number, y: number, r: number, cls: string, width: num
 
 /** The room at a card's edge, the height of a bar, and where the line with the stations and the words beside it run. */
 export const PAD = 14
-export const BAR = 7
+export const BAR = 5
 export const RAIL = PAD + 9
 export const TEXT_X = PAD + 28
 
@@ -205,21 +198,21 @@ export const BAR_H = 14
 
 /** Whether a few words fit between a card's name and what stands at its right end. */
 export const hasRoom = (W: number, title: string, note: string, right: string): boolean =>
-  2 * PAD + widthOf(title, 15) * 1.05 + 9 + widthOf(note, 12) + (right ? 12 + widthOf(right, 15) * 1.1 : 0) <= W
+  2 * PAD + widthOf(title, 15) * 1.05 + 9 + widthOf(note, 12) + (right ? 12 + widthOf(right, 13.5) * 1.1 : 0) <= W
 /** The top of a card: its name, a few words beside it where they fit, and a number at the right end. */
 export const cardHead = (end: number, title: string, note: string, right: string, cls: string, titleCls = 't'): string =>
-  `${text(PAD, 24, title, { size: 15, weight: 600, cls: titleCls })}${note ? text(PAD + widthOf(title, 15) * 1.05 + 9, 24, note, { size: 12, cls: 's' }) : ''}${right ? text(end, 24, right, { size: 15, weight: 700, cls, end: true }) : ''}`
+  `${text(PAD, 24, title, { size: 15, weight: 600, cls: titleCls })}${note ? text(PAD + widthOf(title, 15) * 1.05 + 9, 24, note, { size: 12, cls: 's' }) : ''}${right ? text(end, 24, right, { size: 13.5, weight: 600, cls, end: true }) : ''}`
 
-export const chipWidth = (s: string, hasDot = false): number => widthOf(s, 11.5) * 1.08 + 16 + (hasDot ? 11 : 0)
+export const chipWidth = (s: string, hasDot = false): number => widthOf(s, 11.5) * 1.08 + 16 + (hasDot ? 14 : 0)
 /** A word on a tinted pill, its right end at `end`. */
 export const chip = (end: number, y: number, s: string, cls: string, hasDot = false): string => {
   const w = chipWidth(s, hasDot)
-  return `<rect class="${cls}" x="${(end - w).toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="18" rx="9" opacity=".17"/>${hasDot ? `<circle class="${cls} pulse" cx="${(end - w + 11).toFixed(1)}" cy="${y + 9}" r="3.500"/>` : ''}${text(end - (w - (hasDot ? 11 : 0)) / 2, y + 13, s, { size: 11.5, weight: 600, cls, extra: ' text-anchor="middle"' })}`
+  return `<rect class="${cls}" x="${(end - w).toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="18" rx="9" opacity=".17"/>${hasDot ? `<circle class="${cls} pulse" cx="${(end - w + 10.5).toFixed(1)}" cy="${y + 9}" r="3"/>` : ''}${text(end - (w - (hasDot ? 9 : 0)) / 2, y + 13, s, { size: 11.5, weight: 600, cls, extra: ' text-anchor="middle"' })}`
 }
 
 /** One segment for each part of a whole. */
 export const segments = (W: number, y: number, parts: string[]): string => {
-  const gap = parts.length > 20 ? 1 : 3
+  const gap = parts.length > 20 ? 1 : parts.length > 6 ? 3 : 5
   const w = (W - 2 * PAD - gap * (parts.length - 1)) / Math.max(1, parts.length)
-  return parts.map((cls, i) => `<rect class="${cls === 'now' ? 'now pulse' : cls}" x="${(PAD + i * (w + gap)).toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${BAR}" rx="${Math.min(3.5, w / 2).toFixed(1)}"/>`).join('')
+  return parts.map((cls, i) => `<rect class="${cls === 'now' ? 'now pulse' : cls}" x="${(PAD + i * (w + gap)).toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${BAR}" rx="${Math.min(BAR / 2, w / 2).toFixed(1)}"/>`).join('')
 }

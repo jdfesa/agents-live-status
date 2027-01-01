@@ -1,5 +1,6 @@
 import { expect, test } from 'claude-code/testing'
-import type { Others } from '../../types'
+import type { Others, Status } from '../../types'
+import { agentRows } from '../agents/rows'
 import { heard } from './follow'
 
 test('an Antigravity conversation is an agent, its tools are calls, and the answer without a tool ends it', () => {
@@ -9,13 +10,17 @@ test('an Antigravity conversation is an agent, its tools are calls, and the answ
   const all = (lines: string[], known = { agents: [], calls: [] } as Others) => lines.reduce((k, l) => heard(k, l, at), known)
   const working = all([
     said(0, 0, 'USER_INPUT', { content: '<USER_REQUEST>\nDraw the map tiles\nAll of them.\n</USER_REQUEST>\n<ADDITIONAL_METADATA>\nnoon\n</ADDITIONAL_METADATA>' }),
-    said(1, 2, 'PLANNER_RESPONSE', { model: 'gemini-x', tool_calls: [
+    said(1, 2, 'PLANNER_RESPONSE', { model: 'gemini-4-carbon-medium', tool_calls: [
       { name: 'read_file', args: { Path: '"/game/src/tiles.ts"' } },
       { name: 'run_command', args: { CommandLine: '"npm test"', toolSummary: '"Runs the tests"' } },
     ] }),
     said(2, 3, 'GENERIC', { content: '' }),
   ])
-  expect(working.agents).toMatchObject([{ id: 'antigravity-s1', by: 'antigravity', worktree: 'maps', state: 'running', startedAt: at, model: 'gemini-x', description: 'Draw the map tiles', doing: 'Runs the tests' }])
+  expect(working.agents).toMatchObject([{ id: 'antigravity-s1', by: 'antigravity', worktree: 'maps', state: 'running', startedAt: at, model: 'gemini-4-carbon', effort: 'medium', description: 'Draw the map tiles', doing: 'Runs the tests', role: 'graphics' }])
+  expect(agentRows({ phase: 'tool' } as Status, [], working.agents, {}, at + 3000)).toMatchObject([{ name: 'Antigravity · Graphic artist', note: 'Draw the map tiles · worktree maps', runs: 'Carbon · medium' }])
+  // Everybody at work is listed, however many they are; of those that are through only the newest are kept.
+  const many = Array.from({ length: 25 }, (_, i) => said(0, i, 'USER_INPUT', { content: `Task ${i}` }).replace('\ts1\t', `\ts${i}\t`))
+  expect(agentRows({ phase: 'tool' } as Status, [], all(many).agents, {}, at).length).toBe(25)
   expect(working.calls.map(c => [c.tool, c.detail, c.state, c.endedAt])).toEqual([['Read', 'src/tiles.ts', 'ok', at + 3000], ['Bash', 'npm test', 'running', undefined]])
 
   const failed = all([said(3, 9, 'GENERIC', { exit_code: 1 })], working)
@@ -37,5 +42,5 @@ test('an Antigravity conversation is an agent, its tools are calls, and the answ
   expect(helper.agents).toMatchObject([{ description: 'Paint the sky', task: 'Paint the sky In blue.', state: 'running', startedAt: at }])
 
   // The next message begins a new task.
-  expect(all([said(5, 60, 'USER_INPUT', { content: 'And the roads' })], done)).toMatchObject({ agents: [{ description: 'And the roads', state: 'running', startedAt: at + 60_000, model: 'gemini-x' }], calls: [] })
+  expect(all([said(5, 60, 'USER_INPUT', { content: 'And the roads' })], done)).toMatchObject({ agents: [{ description: 'And the roads', state: 'running', startedAt: at + 60_000, model: 'gemini-4-carbon', effort: 'medium' }], calls: [] })
 })

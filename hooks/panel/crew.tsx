@@ -1,7 +1,7 @@
 // The lines of a card that name agents: those through, those at work, and what a click on one of them opens.
 import type { EngineInterface, RenderChildren } from 'claude-code'
 import type { Item, Row } from '../../types'
-import { FIGURE_W, ROW_H, figureSvg, logoSvg } from '../agents/figures'
+import { FIGURE_W, ROW_H, figureSvg } from '../agents/figures'
 import type { Link } from '../agents/figures'
 import { roleName } from '../agents/roles'
 import type { Table } from '../cells'
@@ -81,7 +81,7 @@ export function drawBehind($: EngineInterface, ui: Table, W: number, view: View,
   })
 }
 
-/** Who is at work: a figure or a logo, with the words beside it. */
+/** Who is at work: a figure, with the words beside it. */
 export function drawCrew($: EngineInterface, ui: Table, W: number, view: View, crew: Row[], linkAt: LinkAt) {
   const { Svg, Box, Button } = ui
   const words = W - FIGURE_W
@@ -91,7 +91,7 @@ export function drawCrew($: EngineInterface, ui: Table, W: number, view: View, c
       <Box key={`row-${d.id}`} flexDirection="column">
         <Button key={`look-${d.id}`} label={`${d.name}: Details`} plain onPress={() => choose($, d.id)}>
           <Box flexDirection="row">
-            <Svg source={d.by ? logoSvg(d.by, d.mood, link) : figureSvg(d.role, d.mood, link)} alt={d.by ? PROGRAMS[d.by].name : `Clawd, ${roleName(d.role)}`} width={FIGURE_W} height={ROW_H} />
+            <Svg source={figureSvg(d.role, d.mood, link, d.by)} alt={`${d.by ? PROGRAMS[d.by].name : 'Clawd'}, ${roleName(d.role)}`} width={FIGURE_W} height={ROW_H} />
             <Svg source={rowSvg(words, d)} alt={rowAlt(d)} width={words} height={ROW_H} />
           </Box>
         </Button>
