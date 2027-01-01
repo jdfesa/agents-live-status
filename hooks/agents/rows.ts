@@ -32,7 +32,8 @@ export const agentRows = (s: Status, running: Call[], agents: Agent[], typical: 
       role: a.role ?? 'general',
       mood: isAsked(s, a.id) && isRunning ? 'asking' : isRunning ? (a.by ? 'working' : moodAt(running.find(c => c.agentId === a.id), now)) : a.state === 'done' ? 'done' : 'failed',
       name: nameOfAgent(a),
-      note: [a.description, a.worktree && `worktree ${a.worktree}`].filter(Boolean).join(' · ') || a.model,
+      // The worktree first: where room is short the end is cut off, and who works where must not be lost.
+      note: [a.worktree && `worktree ${a.worktree}`, a.description].filter(Boolean).join(' · ') || a.model,
       runs: runsOn(a.model, a.effort),
       doing: isAsked(s, a.id) && isRunning
         ? 'Needs your approval'

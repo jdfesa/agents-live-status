@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.3 (2026-12-31)
+
+- **Better:** the worktree an agent works in stands before its task, so that a narrow panel no longer cuts it off.
+
 ## 1.16.2 (2026-12-31)
 
 - **Changed (Linux):** "Left in other tools" lists Codex and Gemini alone. The Claude and GPT models that Antigravity lends are left out.

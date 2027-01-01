@@ -123,5 +123,5 @@ test('of an agent in a worktree of its own the panel names it, of one in the pro
   await spawn($, 'Preise recherchieren', 'Explore')
   for (const surface of ['desktop', 'terminal']) expect(await shown($, surface)).not.toContain('worktree')
   await spawn($, 'Formular bauen', 'general-purpose')
-  for (const surface of ['desktop', 'terminal']) expect(await shown($, surface)).toContain('Formular bauen · worktree login-form')
+  for (const surface of ['desktop', 'terminal']) expect(await shown($, surface)).toContain('worktree login-form · Formular bauen')
 })

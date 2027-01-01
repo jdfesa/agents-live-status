@@ -2,6 +2,7 @@ import { expect, test } from 'claude-code/testing'
 import type { Others, Status } from '../../types'
 import { agentRows } from '../agents/rows'
 import { heard } from './follow'
+import { rowSvg } from '../panel/pieces'
 
 test('an Antigravity conversation is an agent, its tools are calls, and the answer without a tool ends it', () => {
   const at = Date.parse('2026-01-01T00:00:00Z')
@@ -17,7 +18,9 @@ test('an Antigravity conversation is an agent, its tools are calls, and the answ
     said(2, 3, 'GENERIC', { content: '' }),
   ])
   expect(working.agents).toMatchObject([{ id: 'antigravity-s1', by: 'antigravity', worktree: 'maps', state: 'running', startedAt: at, model: 'gemini-4-carbon', effort: 'medium', description: 'Draw the map tiles', doing: 'Runs the tests', role: 'graphics' }])
-  expect(agentRows({ phase: 'tool' } as Status, [], working.agents, {}, at + 3000)).toMatchObject([{ name: 'Antigravity · Graphic artist', note: 'Draw the map tiles · worktree maps', runs: 'Carbon · medium' }])
+  expect(agentRows({ phase: 'tool' } as Status, [], working.agents, {}, at + 3000)).toMatchObject([{ name: 'Antigravity · Graphic artist', note: 'worktree maps · Draw the map tiles', runs: 'Carbon · medium' }])
+  // In a pane of 45 columns too the worktree is there whole.
+  expect(rowSvg(304, agentRows({ phase: 'tool' } as Status, [], working.agents, {}, at + 3000)[0]!)).toContain('worktree maps')
   // Everybody at work is listed, however many they are; of those that are through only the newest are kept.
   const many = Array.from({ length: 25 }, (_, i) => said(0, i, 'USER_INPUT', { content: `Task ${i}` }).replace('\ts1\t', `\ts${i}\t`))
   expect(agentRows({ phase: 'tool' } as Status, [], all(many).agents, {}, at).length).toBe(25)
